@@ -1,0 +1,5072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sales Distribution System &mdash; Priya's Smart CRM</title>
+<style>
+:root {
+  --navy-950: #10161f;
+  --navy-900: #151d29;
+  --navy-800: #1b2532;
+  --navy-700: #223040;
+  --steel-600: #35495e;
+  --steel-500: #4a627a;
+  --accent: #2f8fd6;
+  --accent-dim: #23577e;
+  --accent-warm: #e0a339;
+  --ink-900: #0e141c;
+  --ink-600: #4c5a6a;
+  --paper: #f5f7fa;
+  --paper-card: #ffffff;
+  --line: #e2e7ee;
+  --good: #2c9e6b;
+  --bad: #d1503f;
+  --radius: 8px;
+  font-size: 15px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: "Segoe UI", "Segoe UI Semibold", Tahoma, Arial, sans-serif;
+  background: var(--paper);
+  color: var(--ink-900);
+}
+
+#app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  width: 250px;
+  min-width: 250px;
+  background: linear-gradient(180deg, var(--navy-950), var(--navy-900) 60%);
+  color: #cfd9e6;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--navy-700);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px;
+  border-bottom: 1px solid var(--navy-700);
+}
+
+.brand-mark {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-warm));
+  color: #0b1017;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  letter-spacing: 0.5px;
+}
+
+.brand-title { font-size: 14.5px; font-weight: 600; color: #fff; }
+.brand-sub { font-size: 11px; color: #8fa1b6; margin-top: 2px; }
+
+#nav { flex: 1; overflow-y: auto; padding: 10px 8px; }
+
+.nav-group { margin-bottom: 4px; }
+
+.nav-group-title {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: #a9b8c9;
+  cursor: pointer;
+  border-radius: 6px;
+  user-select: none;
+}
+.nav-group-title:hover { background: var(--navy-800); color: #fff; }
+.nav-group-title .chevron { transition: transform .15s ease; font-size: 10px; opacity: 0.7; }
+.nav-group.open .chevron { transform: rotate(90deg); }
+
+.nav-items { max-height: 0; overflow: hidden; }
+.nav-group.open .nav-items { max-height: 500px; }
+
+.nav-item {
+  display: block;
+  padding: 8px 12px 8px 26px;
+  font-size: 13.5px;
+  color: #b7c3d1;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nav-item:hover { background: var(--navy-800); color: #fff; }
+.nav-item.active { background: var(--accent-dim); color: #fff; font-weight: 600; }
+
+.sidebar-footer { padding: 10px 14px; border-top: 1px solid var(--navy-700); }
+.db-info { font-size: 10.5px; color: #7590a8; line-height: 1.5; word-break: break-all; }
+.crm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: #dfe8f5;
+  background: linear-gradient(135deg, var(--accent-dim), rgba(124,58,237,.35));
+  border: 1px solid var(--navy-700);
+  border-radius: 999px;
+  padding: 5px 10px;
+}
+
+/* ---------- Main ---------- */
+.main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+.topbar {
+  height: 56px;
+  background: var(--paper-card);
+  border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px;
+}
+.crumbs { font-size: 16px; font-weight: 600; color: var(--ink-900); }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
+.global-search {
+  width: 300px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13px;
+  background: var(--paper);
+}
+.global-search:focus { outline: none; border-color: var(--accent); background: #fff; }
+.clock { font-size: 12.5px; color: var(--ink-600); min-width: 150px; text-align: right; }
+
+.content { flex: 1; overflow-y: auto; padding: 22px 26px 60px; }
+
+/* ---------- Cards / dashboard ---------- */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.stat-card {
+  position: relative;
+  background: var(--paper-card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  border-left: 4px solid var(--accent);
+  box-shadow: 0 2px 10px rgba(20, 30, 45, 0.05);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(20, 30, 45, 0.1); }
+.stat-card .stat-icon { position: absolute; top: 14px; right: 16px; font-size: 20px; opacity: .8; }
+.stat-card .label { font-size: 12px; color: var(--ink-600); text-transform: uppercase; letter-spacing: .4px; }
+.stat-card .value { font-size: 24px; font-weight: 700; margin-top: 6px; color: var(--ink-900); }
+.stat-card.warm { border-left-color: var(--accent-warm); }
+.stat-card.good { border-left-color: var(--good); }
+.stat-card.bad { border-left-color: var(--bad); }
+
+.dash-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; align-items: start; }
+@media (max-width: 980px) { .dash-grid { grid-template-columns: 1fr; } }
+
+.quick-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.report-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.report-tile {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+  padding: 18px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--paper); cursor: pointer; transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+}
+.report-tile:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(20,30,45,.1); border-color: var(--accent); }
+.report-tile-icon {
+  width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+  border-radius: 10px; font-size: 20px;
+  background: linear-gradient(135deg, var(--navy-900), var(--accent-dim));
+}
+.report-tile-label { font-size: 12.5px; font-weight: 600; color: var(--ink-900); line-height: 1.35; }
+
+.panel {
+  background: var(--paper-card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 10px rgba(20, 30, 45, 0.04);
+  overflow: hidden;
+}
+.panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #fbfcfe, #f5f7fa);
+}
+.panel-header h2 { font-size: 15px; margin: 0; font-weight: 700; }
+.panel-header .sub { font-size: 12px; color: var(--ink-600); margin-top: 2px; }
+.panel-body { padding: 16px 18px; }
+
+/* ---------- Despatch chart (Dashboard) ---------- */
+.despatch-chart { display: flex; flex-direction: column; gap: 10px; }
+.despatch-row { display: grid; grid-template-columns: 150px 1fr 40px; align-items: center; gap: 10px; }
+.despatch-label { font-size: 12.5px; color: var(--ink-900); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.despatch-bar-track { background: var(--paper); border-radius: 20px; height: 14px; overflow: hidden; }
+.despatch-bar { height: 100%; border-radius: 20px; background: linear-gradient(90deg, var(--accent), var(--accent-warm)); }
+.despatch-qty { font-size: 12.5px; font-weight: 700; text-align: right; }
+
+/* ---------- Login screen ---------- */
+.hidden { display: none !important; }
+.login-root { position: fixed; inset: 0; z-index: 200; }
+.login-wrap {
+  height: 100%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 20% 20%, var(--navy-800), var(--navy-950) 65%);
+}
+.login-card {
+  width: 360px; background: var(--paper-card); border-radius: 14px; padding: 28px 26px;
+  box-shadow: 0 24px 60px rgba(0,0,0,.4);
+}
+.login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.login-title { font-size: 15.5px; font-weight: 700; }
+.login-sub { font-size: 11.5px; color: var(--ink-600); margin-top: 2px; }
+.login-error { color: var(--bad); font-size: 12.5px; min-height: 16px; margin-top: 8px; }
+.login-hint { font-size: 11px; color: var(--ink-600); margin-top: 14px; text-align: center; line-height: 1.5; }
+.login-card .field { margin-bottom: 10px; }
+
+.user-info { margin-bottom: 8px; }
+.user-chip { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: #cfd9e6; }
+
+/* ---------- Company Module ---------- */
+.company-layout { display: grid; grid-template-columns: 1fr 250px; gap: 22px; align-items: start; }
+@media (max-width: 900px) { .company-layout { grid-template-columns: 1fr; } }
+.company-side { display: flex; flex-direction: column; gap: 14px; }
+.qr-card, .logo-preview-card {
+  border: 1px solid var(--line); border-radius: 10px; padding: 14px; text-align: center; background: var(--paper);
+}
+.qr-card-title { font-size: 12px; font-weight: 700; color: var(--ink-600); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 10px; }
+.qr-preview { min-height: 150px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+.qr-preview img { width: 150px; height: 150px; border-radius: 6px; background: #fff; padding: 6px; border: 1px solid var(--line); }
+.qr-placeholder { font-size: 11.5px; color: var(--ink-600); }
+.logo-preview-card img { max-width: 100%; max-height: 120px; }
+
+/* ---------- Report / export toolbar ---------- */
+.report-toolbar { justify-content: flex-start; }
+.export-controls { display: flex; gap: 8px; }
+.btn-ghost-icon { background: #eef3f8; border-color: #dbe4ee; }
+.btn-ghost-icon:hover { background: #e2ebf4; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--paper-card);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--ink-900);
+}
+.btn:hover { background: var(--paper); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: #2680c2; }
+.btn-danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+.btn-danger:hover { background: #b5432f; }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--accent); }
+.btn-sm { padding: 5px 9px; font-size: 12px; }
+
+/* ---------- Tables ---------- */
+table.grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.grid th {
+  text-align: left;
+  background: linear-gradient(90deg, var(--navy-950), var(--navy-800) 90%);
+  padding: 12px 14px; border-bottom: none;
+  font-size: 12px; text-transform: uppercase; letter-spacing: .5px; font-weight: 700; color: #fff;
+  position: sticky; top: 0;
+}
+table.grid th:first-child { border-top-left-radius: 10px; }
+table.grid th:last-child { border-top-right-radius: 10px; }
+table.grid td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.grid tbody tr:hover { background: #f2f7fc; }
+.table-wrap { max-height: 480px; overflow-y: auto; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.empty-row td { text-align: center; color: var(--ink-600); padding: 26px; font-style: italic; }
+
+/* ---------- Forms ---------- */
+.form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 18px; }
+.form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field.span-2 { grid-column: span 2; }
+.field label { font-size: 12px; font-weight: 600; color: var(--ink-600); }
+.field input, .field select, .field textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-family: inherit;
+  background: #fff;
+}
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); }
+.field small { color: var(--ink-600); font-size: 11px; }
+
+.week-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.week-grid .field { flex: 1 1 78px; min-width: 72px; }
+.week-grid .field label { text-transform: uppercase; font-size: 10.5px; }
+.week-grid .field input { width: 100%; }
+
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.toolbar .spacer { flex: 1; }
+.toolbar input, .toolbar select { padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+
+.badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.badge.yes { background: #e3f5ec; color: var(--good); }
+.badge.no { background: #fbeceb; color: var(--bad); }
+
+table.grid input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); }
+
+/* ---------- Modal ---------- */
+.modal-root { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; }
+.modal-root.hidden { display: none; }
+.modal-backdrop { position: absolute; inset: 0; background: rgba(14, 20, 28, 0.5); }
+.modal-box {
+  position: relative;
+  background: #fff;
+  border-radius: 10px;
+  width: 640px;
+  max-width: 92vw;
+  max-height: 88vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+.modal-box.wide { width: 880px; }
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  background: linear-gradient(90deg, var(--navy-900), var(--accent-dim));
+  color: #fff;
+  position: sticky; top: 0;
+}
+.modal-head h3 { margin: 0; font-size: 15.5px; letter-spacing: .3px; }
+.modal-head .close { cursor: pointer; font-size: 18px; opacity: .8; }
+.modal-head .close:hover { opacity: 1; }
+.modal-body { padding: 20px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line); }
+
+/* ---------- Item list (subscriptions) ---------- */
+.item-list-table th, .item-list-table td { font-size: 12.5px; }
+.qty-input { width: 46px; padding: 4px; text-align: center; }
+
+/* ---------- Toast ---------- */
+.toast-root { position: fixed; right: 20px; bottom: 20px; z-index: 100; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: var(--ink-900); color: #fff;
+  padding: 10px 16px; border-radius: 6px; font-size: 13px;
+  box-shadow: 0 8px 20px rgba(0,0,0,.25);
+  animation: fadein .15s ease;
+}
+.toast.error { background: var(--bad); }
+.toast.success { background: var(--good); }
+@keyframes fadein { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: translateY(0);} }
+
+.hint-banner {
+  background: #eef6fd; border: 1px solid #cfe6f7; color: var(--accent-dim);
+  padding: 10px 14px; border-radius: 6px; font-size: 12.5px; margin-bottom: 16px;
+}
+
+</style>
+</head>
+<body>
+
+  <div id="loginRoot" class="login-root hidden"></div>
+
+  <div id="app" class="hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">P</div>
+        <div class="brand-text">
+          <div class="brand-title">Sales Distribution</div>
+          <div class="brand-sub">System &middot; Ver 4.0 &middot; Offline</div>
+        </div>
+      </div>
+
+      <nav id="nav"></nav>
+
+      <div class="sidebar-footer">
+        <div id="userInfo" class="user-info"></div>
+        <div id="dbInfo" class="db-info"></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="crumbs" id="crumbs">Dashboard</div>
+        <div class="topbar-right">
+          <input id="globalSearch" class="global-search" type="text" placeholder="Search suppliers, magazines, subscribers…" />
+          <div id="clock" class="clock"></div>
+        </div>
+      </header>
+
+      <main id="content" class="content"></main>
+    </div>
+  </div>
+
+  <div id="modalRoot" class="modal-root hidden">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-box" id="modalBox"></div>
+  </div>
+
+  <div id="toastRoot" class="toast-root"></div>
+
+
+<!-- QR Code Generator (MIT, Kazuhiko Arase) — bundled inline so UPI QR codes work fully offline -->
+<script>
+//---------------------------------------------------------------------
+//
+// QR Code Generator for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//  http://www.opensource.org/licenses/mit-license.php
+//
+// The word 'QR Code' is registered trademark of
+// DENSO WAVE INCORPORATED
+//  http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+
+var qrcode = function() {
+
+  //---------------------------------------------------------------------
+  // qrcode
+  //---------------------------------------------------------------------
+
+  /**
+   * qrcode
+   * @param typeNumber 1 to 40
+   * @param errorCorrectionLevel 'L','M','Q','H'
+   */
+  var qrcode = function(typeNumber, errorCorrectionLevel) {
+
+    var PAD0 = 0xEC;
+    var PAD1 = 0x11;
+
+    var _typeNumber = typeNumber;
+    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
+    var _modules = null;
+    var _moduleCount = 0;
+    var _dataCache = null;
+    var _dataList = [];
+
+    var _this = {};
+
+    var makeImpl = function(test, maskPattern) {
+
+      _moduleCount = _typeNumber * 4 + 17;
+      _modules = function(moduleCount) {
+        var modules = new Array(moduleCount);
+        for (var row = 0; row < moduleCount; row += 1) {
+          modules[row] = new Array(moduleCount);
+          for (var col = 0; col < moduleCount; col += 1) {
+            modules[row][col] = null;
+          }
+        }
+        return modules;
+      }(_moduleCount);
+
+      setupPositionProbePattern(0, 0);
+      setupPositionProbePattern(_moduleCount - 7, 0);
+      setupPositionProbePattern(0, _moduleCount - 7);
+      setupPositionAdjustPattern();
+      setupTimingPattern();
+      setupTypeInfo(test, maskPattern);
+
+      if (_typeNumber >= 7) {
+        setupTypeNumber(test);
+      }
+
+      if (_dataCache == null) {
+        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
+      }
+
+      mapData(_dataCache, maskPattern);
+    };
+
+    var setupPositionProbePattern = function(row, col) {
+
+      for (var r = -1; r <= 7; r += 1) {
+
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+
+        for (var c = -1; c <= 7; c += 1) {
+
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+
+          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
+              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
+              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+            _modules[row + r][col + c] = true;
+          } else {
+            _modules[row + r][col + c] = false;
+          }
+        }
+      }
+    };
+
+    var getBestMaskPattern = function() {
+
+      var minLostPoint = 0;
+      var pattern = 0;
+
+      for (var i = 0; i < 8; i += 1) {
+
+        makeImpl(true, i);
+
+        var lostPoint = QRUtil.getLostPoint(_this);
+
+        if (i == 0 || minLostPoint > lostPoint) {
+          minLostPoint = lostPoint;
+          pattern = i;
+        }
+      }
+
+      return pattern;
+    };
+
+    var setupTimingPattern = function() {
+
+      for (var r = 8; r < _moduleCount - 8; r += 1) {
+        if (_modules[r][6] != null) {
+          continue;
+        }
+        _modules[r][6] = (r % 2 == 0);
+      }
+
+      for (var c = 8; c < _moduleCount - 8; c += 1) {
+        if (_modules[6][c] != null) {
+          continue;
+        }
+        _modules[6][c] = (c % 2 == 0);
+      }
+    };
+
+    var setupPositionAdjustPattern = function() {
+
+      var pos = QRUtil.getPatternPosition(_typeNumber);
+
+      for (var i = 0; i < pos.length; i += 1) {
+
+        for (var j = 0; j < pos.length; j += 1) {
+
+          var row = pos[i];
+          var col = pos[j];
+
+          if (_modules[row][col] != null) {
+            continue;
+          }
+
+          for (var r = -2; r <= 2; r += 1) {
+
+            for (var c = -2; c <= 2; c += 1) {
+
+              if (r == -2 || r == 2 || c == -2 || c == 2
+                  || (r == 0 && c == 0) ) {
+                _modules[row + r][col + c] = true;
+              } else {
+                _modules[row + r][col + c] = false;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    var setupTypeNumber = function(test) {
+
+      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+      }
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+      }
+    };
+
+    var setupTypeInfo = function(test, maskPattern) {
+
+      var data = (_errorCorrectionLevel << 3) | maskPattern;
+      var bits = QRUtil.getBCHTypeInfo(data);
+
+      // vertical
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 6) {
+          _modules[i][8] = mod;
+        } else if (i < 8) {
+          _modules[i + 1][8] = mod;
+        } else {
+          _modules[_moduleCount - 15 + i][8] = mod;
+        }
+      }
+
+      // horizontal
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 8) {
+          _modules[8][_moduleCount - i - 1] = mod;
+        } else if (i < 9) {
+          _modules[8][15 - i - 1 + 1] = mod;
+        } else {
+          _modules[8][15 - i - 1] = mod;
+        }
+      }
+
+      // fixed module
+      _modules[_moduleCount - 8][8] = (!test);
+    };
+
+    var mapData = function(data, maskPattern) {
+
+      var inc = -1;
+      var row = _moduleCount - 1;
+      var bitIndex = 7;
+      var byteIndex = 0;
+      var maskFunc = QRUtil.getMaskFunction(maskPattern);
+
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+
+        if (col == 6) col -= 1;
+
+        while (true) {
+
+          for (var c = 0; c < 2; c += 1) {
+
+            if (_modules[row][col - c] == null) {
+
+              var dark = false;
+
+              if (byteIndex < data.length) {
+                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
+              }
+
+              var mask = maskFunc(row, col - c);
+
+              if (mask) {
+                dark = !dark;
+              }
+
+              _modules[row][col - c] = dark;
+              bitIndex -= 1;
+
+              if (bitIndex == -1) {
+                byteIndex += 1;
+                bitIndex = 7;
+              }
+            }
+          }
+
+          row += inc;
+
+          if (row < 0 || _moduleCount <= row) {
+            row -= inc;
+            inc = -inc;
+            break;
+          }
+        }
+      }
+    };
+
+    var createBytes = function(buffer, rsBlocks) {
+
+      var offset = 0;
+
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+
+      for (var r = 0; r < rsBlocks.length; r += 1) {
+
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+
+        dcdata[r] = new Array(dcCount);
+
+        for (var i = 0; i < dcdata[r].length; i += 1) {
+          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
+        }
+        offset += dcCount;
+
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var i = 0; i < ecdata[r].length; i += 1) {
+          var modIndex = i + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
+        }
+      }
+
+      var totalCodeCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalCodeCount += rsBlocks[i].totalCount;
+      }
+
+      var data = new Array(totalCodeCount);
+      var index = 0;
+
+      for (var i = 0; i < maxDcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < dcdata[r].length) {
+            data[index] = dcdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      for (var i = 0; i < maxEcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < ecdata[r].length) {
+            data[index] = ecdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      return data;
+    };
+
+    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
+
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
+
+      var buffer = qrBitBuffer();
+
+      for (var i = 0; i < dataList.length; i += 1) {
+        var data = dataList[i];
+        buffer.put(data.getMode(), 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+        data.write(buffer);
+      }
+
+      // calc num max data.
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalDataCount += rsBlocks[i].dataCount;
+      }
+
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw 'code length overflow. ('
+          + buffer.getLengthInBits()
+          + '>'
+          + totalDataCount * 8
+          + ')';
+      }
+
+      // end code
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+
+      // padding
+      while (buffer.getLengthInBits() % 8 != 0) {
+        buffer.putBit(false);
+      }
+
+      // padding
+      while (true) {
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD0, 8);
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD1, 8);
+      }
+
+      return createBytes(buffer, rsBlocks);
+    };
+
+    _this.addData = function(data, mode) {
+
+      mode = mode || 'Byte';
+
+      var newData = null;
+
+      switch(mode) {
+      case 'Numeric' :
+        newData = qrNumber(data);
+        break;
+      case 'Alphanumeric' :
+        newData = qrAlphaNum(data);
+        break;
+      case 'Byte' :
+        newData = qr8BitByte(data);
+        break;
+      case 'Kanji' :
+        newData = qrKanji(data);
+        break;
+      default :
+        throw 'mode:' + mode;
+      }
+
+      _dataList.push(newData);
+      _dataCache = null;
+    };
+
+    _this.isDark = function(row, col) {
+      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
+        throw row + ',' + col;
+      }
+      return _modules[row][col];
+    };
+
+    _this.getModuleCount = function() {
+      return _moduleCount;
+    };
+
+    _this.make = function() {
+      if (_typeNumber < 1) {
+        var typeNumber = 1;
+
+        for (; typeNumber < 40; typeNumber++) {
+          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
+          var buffer = qrBitBuffer();
+
+          for (var i = 0; i < _dataList.length; i++) {
+            var data = _dataList[i];
+            buffer.put(data.getMode(), 4);
+            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+            data.write(buffer);
+          }
+
+          var totalDataCount = 0;
+          for (var i = 0; i < rsBlocks.length; i++) {
+            totalDataCount += rsBlocks[i].dataCount;
+          }
+
+          if (buffer.getLengthInBits() <= totalDataCount * 8) {
+            break;
+          }
+        }
+
+        _typeNumber = typeNumber;
+      }
+
+      makeImpl(false, getBestMaskPattern() );
+    };
+
+    _this.createTableTag = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var qrHtml = '';
+
+      qrHtml += '<table style="';
+      qrHtml += ' border-width: 0px; border-style: none;';
+      qrHtml += ' border-collapse: collapse;';
+      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
+      qrHtml += '">';
+      qrHtml += '<tbody>';
+
+      for (var r = 0; r < _this.getModuleCount(); r += 1) {
+
+        qrHtml += '<tr>';
+
+        for (var c = 0; c < _this.getModuleCount(); c += 1) {
+          qrHtml += '<td style="';
+          qrHtml += ' border-width: 0px; border-style: none;';
+          qrHtml += ' border-collapse: collapse;';
+          qrHtml += ' padding: 0px; margin: 0px;';
+          qrHtml += ' width: ' + cellSize + 'px;';
+          qrHtml += ' height: ' + cellSize + 'px;';
+          qrHtml += ' background-color: ';
+          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
+          qrHtml += ';';
+          qrHtml += '"/>';
+        }
+
+        qrHtml += '</tr>';
+      }
+
+      qrHtml += '</tbody>';
+      qrHtml += '</table>';
+
+      return qrHtml;
+    };
+
+    _this.createSvgTag = function(cellSize, margin, alt, title) {
+
+      var opts = {};
+      if (typeof arguments[0] == 'object') {
+        // Called by options.
+        opts = arguments[0];
+        // overwrite cellSize and margin.
+        cellSize = opts.cellSize;
+        margin = opts.margin;
+        alt = opts.alt;
+        title = opts.title;
+      }
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      // Compose alt property surrogate
+      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
+      alt.text = alt.text || null;
+      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
+
+      // Compose title property surrogate
+      title = (typeof title === 'string') ? {text: title} : title || {};
+      title.text = title.text || null;
+      title.id = (title.text) ? title.id || 'qrcode-title' : null;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var c, mc, r, mr, qrSvg='', rect;
+
+      rect = 'l' + cellSize + ',0 0,' + cellSize +
+        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
+
+      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
+      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
+      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
+      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
+      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
+          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
+      qrSvg += '>';
+      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
+          escapeXml(title.text) + '</title>' : '';
+      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
+          escapeXml(alt.text) + '</description>' : '';
+      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
+      qrSvg += '<path d="';
+
+      for (r = 0; r < _this.getModuleCount(); r += 1) {
+        mr = r * cellSize + margin;
+        for (c = 0; c < _this.getModuleCount(); c += 1) {
+          if (_this.isDark(r, c) ) {
+            mc = c*cellSize+margin;
+            qrSvg += 'M' + mc + ',' + mr + rect;
+          }
+        }
+      }
+
+      qrSvg += '" stroke="transparent" fill="black"/>';
+      qrSvg += '</svg>';
+
+      return qrSvg;
+    };
+
+    _this.createDataURL = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      return createDataURL(size, size, function(x, y) {
+        if (min <= x && x < max && min <= y && y < max) {
+          var c = Math.floor( (x - min) / cellSize);
+          var r = Math.floor( (y - min) / cellSize);
+          return _this.isDark(r, c)? 0 : 1;
+        } else {
+          return 1;
+        }
+      } );
+    };
+
+    _this.createImgTag = function(cellSize, margin, alt) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+
+      var img = '';
+      img += '<img';
+      img += '\u0020src="';
+      img += _this.createDataURL(cellSize, margin);
+      img += '"';
+      img += '\u0020width="';
+      img += size;
+      img += '"';
+      img += '\u0020height="';
+      img += size;
+      img += '"';
+      if (alt) {
+        img += '\u0020alt="';
+        img += escapeXml(alt);
+        img += '"';
+      }
+      img += '/>';
+
+      return img;
+    };
+
+    var escapeXml = function(s) {
+      var escaped = '';
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charAt(i);
+        switch(c) {
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
+        case '"': escaped += '&quot;'; break;
+        default : escaped += c; break;
+        }
+      }
+      return escaped;
+    };
+
+    var _createHalfASCII = function(margin) {
+      var cellSize = 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r1, r2, p;
+
+      var blocks = {
+        '██': '█',
+        '█ ': '▀',
+        ' █': '▄',
+        '  ': ' '
+      };
+
+      var blocksLastLineNoMargin = {
+        '██': '▀',
+        '█ ': '▀',
+        ' █': ' ',
+        '  ': ' '
+      };
+
+      var ascii = '';
+      for (y = 0; y < size; y += 2) {
+        r1 = Math.floor((y - min) / cellSize);
+        r2 = Math.floor((y + 1 - min) / cellSize);
+        for (x = 0; x < size; x += 1) {
+          p = '█';
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
+            p = ' ';
+          }
+
+          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
+            p += ' ';
+          }
+          else {
+            p += '█';
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
+        }
+
+        ascii += '\n';
+      }
+
+      if (size % 2 && margin > 0) {
+        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.createASCII = function(cellSize, margin) {
+      cellSize = cellSize || 1;
+
+      if (cellSize < 2) {
+        return _createHalfASCII(margin);
+      }
+
+      cellSize -= 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r, p;
+
+      var white = Array(cellSize+1).join('██');
+      var black = Array(cellSize+1).join('  ');
+
+      var ascii = '';
+      var line = '';
+      for (y = 0; y < size; y += 1) {
+        r = Math.floor( (y - min) / cellSize);
+        line = '';
+        for (x = 0; x < size; x += 1) {
+          p = 1;
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
+            p = 0;
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          line += p ? white : black;
+        }
+
+        for (r = 0; r < cellSize; r += 1) {
+          ascii += line + '\n';
+        }
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.renderTo2dContext = function(context, cellSize) {
+      cellSize = cellSize || 2;
+      var length = _this.getModuleCount();
+      for (var row = 0; row < length; row++) {
+        for (var col = 0; col < length; col++) {
+          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
+          context.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrcode.stringToBytes
+  //---------------------------------------------------------------------
+
+  qrcode.stringToBytesFuncs = {
+    'default' : function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        bytes.push(c & 0xff);
+      }
+      return bytes;
+    }
+  };
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
+
+  //---------------------------------------------------------------------
+  // qrcode.createStringToBytes
+  //---------------------------------------------------------------------
+
+  /**
+   * @param unicodeData base64 string of byte array.
+   * [16bit Unicode],[16bit Bytes], ...
+   * @param numChars
+   */
+  qrcode.createStringToBytes = function(unicodeData, numChars) {
+
+    // create conversion map.
+
+    var unicodeMap = function() {
+
+      var bin = base64DecodeInputStream(unicodeData);
+      var read = function() {
+        var b = bin.read();
+        if (b == -1) throw 'eof';
+        return b;
+      };
+
+      var count = 0;
+      var unicodeMap = {};
+      while (true) {
+        var b0 = bin.read();
+        if (b0 == -1) break;
+        var b1 = read();
+        var b2 = read();
+        var b3 = read();
+        var k = String.fromCharCode( (b0 << 8) | b1);
+        var v = (b2 << 8) | b3;
+        unicodeMap[k] = v;
+        count += 1;
+      }
+      if (count != numChars) {
+        throw count + ' != ' + numChars;
+      }
+
+      return unicodeMap;
+    }();
+
+    var unknownChar = '?'.charCodeAt(0);
+
+    return function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        if (c < 128) {
+          bytes.push(c);
+        } else {
+          var b = unicodeMap[s.charAt(i)];
+          if (typeof b == 'number') {
+            if ( (b & 0xff) == b) {
+              // 1byte
+              bytes.push(b);
+            } else {
+              // 2bytes
+              bytes.push(b >>> 8);
+              bytes.push(b & 0xff);
+            }
+          } else {
+            bytes.push(unknownChar);
+          }
+        }
+      }
+      return bytes;
+    };
+  };
+
+  //---------------------------------------------------------------------
+  // QRMode
+  //---------------------------------------------------------------------
+
+  var QRMode = {
+    MODE_NUMBER :    1 << 0,
+    MODE_ALPHA_NUM : 1 << 1,
+    MODE_8BIT_BYTE : 1 << 2,
+    MODE_KANJI :     1 << 3
+  };
+
+  //---------------------------------------------------------------------
+  // QRErrorCorrectionLevel
+  //---------------------------------------------------------------------
+
+  var QRErrorCorrectionLevel = {
+    L : 1,
+    M : 0,
+    Q : 3,
+    H : 2
+  };
+
+  //---------------------------------------------------------------------
+  // QRMaskPattern
+  //---------------------------------------------------------------------
+
+  var QRMaskPattern = {
+    PATTERN000 : 0,
+    PATTERN001 : 1,
+    PATTERN010 : 2,
+    PATTERN011 : 3,
+    PATTERN100 : 4,
+    PATTERN101 : 5,
+    PATTERN110 : 6,
+    PATTERN111 : 7
+  };
+
+  //---------------------------------------------------------------------
+  // QRUtil
+  //---------------------------------------------------------------------
+
+  var QRUtil = function() {
+
+    var PATTERN_POSITION_TABLE = [
+      [],
+      [6, 18],
+      [6, 22],
+      [6, 26],
+      [6, 30],
+      [6, 34],
+      [6, 22, 38],
+      [6, 24, 42],
+      [6, 26, 46],
+      [6, 28, 50],
+      [6, 30, 54],
+      [6, 32, 58],
+      [6, 34, 62],
+      [6, 26, 46, 66],
+      [6, 26, 48, 70],
+      [6, 26, 50, 74],
+      [6, 30, 54, 78],
+      [6, 30, 56, 82],
+      [6, 30, 58, 86],
+      [6, 34, 62, 90],
+      [6, 28, 50, 72, 94],
+      [6, 26, 50, 74, 98],
+      [6, 30, 54, 78, 102],
+      [6, 28, 54, 80, 106],
+      [6, 32, 58, 84, 110],
+      [6, 30, 58, 86, 114],
+      [6, 34, 62, 90, 118],
+      [6, 26, 50, 74, 98, 122],
+      [6, 30, 54, 78, 102, 126],
+      [6, 26, 52, 78, 104, 130],
+      [6, 30, 56, 82, 108, 134],
+      [6, 34, 60, 86, 112, 138],
+      [6, 30, 58, 86, 114, 142],
+      [6, 34, 62, 90, 118, 146],
+      [6, 30, 54, 78, 102, 126, 150],
+      [6, 24, 50, 76, 102, 128, 154],
+      [6, 28, 54, 80, 106, 132, 158],
+      [6, 32, 58, 84, 110, 136, 162],
+      [6, 26, 54, 82, 110, 138, 166],
+      [6, 30, 58, 86, 114, 142, 170]
+    ];
+    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
+    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+
+    var _this = {};
+
+    var getBCHDigit = function(data) {
+      var digit = 0;
+      while (data != 0) {
+        digit += 1;
+        data >>>= 1;
+      }
+      return digit;
+    };
+
+    _this.getBCHTypeInfo = function(data) {
+      var d = data << 10;
+      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
+      }
+      return ( (data << 10) | d) ^ G15_MASK;
+    };
+
+    _this.getBCHTypeNumber = function(data) {
+      var d = data << 12;
+      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
+      }
+      return (data << 12) | d;
+    };
+
+    _this.getPatternPosition = function(typeNumber) {
+      return PATTERN_POSITION_TABLE[typeNumber - 1];
+    };
+
+    _this.getMaskFunction = function(maskPattern) {
+
+      switch (maskPattern) {
+
+      case QRMaskPattern.PATTERN000 :
+        return function(i, j) { return (i + j) % 2 == 0; };
+      case QRMaskPattern.PATTERN001 :
+        return function(i, j) { return i % 2 == 0; };
+      case QRMaskPattern.PATTERN010 :
+        return function(i, j) { return j % 3 == 0; };
+      case QRMaskPattern.PATTERN011 :
+        return function(i, j) { return (i + j) % 3 == 0; };
+      case QRMaskPattern.PATTERN100 :
+        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
+      case QRMaskPattern.PATTERN101 :
+        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
+      case QRMaskPattern.PATTERN110 :
+        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
+      case QRMaskPattern.PATTERN111 :
+        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
+
+      default :
+        throw 'bad maskPattern:' + maskPattern;
+      }
+    };
+
+    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
+      var a = qrPolynomial([1], 0);
+      for (var i = 0; i < errorCorrectLength; i += 1) {
+        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
+      }
+      return a;
+    };
+
+    _this.getLengthInBits = function(mode, type) {
+
+      if (1 <= type && type < 10) {
+
+        // 1 - 9
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 10;
+        case QRMode.MODE_ALPHA_NUM : return 9;
+        case QRMode.MODE_8BIT_BYTE : return 8;
+        case QRMode.MODE_KANJI     : return 8;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 27) {
+
+        // 10 - 26
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 12;
+        case QRMode.MODE_ALPHA_NUM : return 11;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 10;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 41) {
+
+        // 27 - 40
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 14;
+        case QRMode.MODE_ALPHA_NUM : return 13;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 12;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else {
+        throw 'type:' + type;
+      }
+    };
+
+    _this.getLostPoint = function(qrcode) {
+
+      var moduleCount = qrcode.getModuleCount();
+
+      var lostPoint = 0;
+
+      // LEVEL1
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount; col += 1) {
+
+          var sameCount = 0;
+          var dark = qrcode.isDark(row, col);
+
+          for (var r = -1; r <= 1; r += 1) {
+
+            if (row + r < 0 || moduleCount <= row + r) {
+              continue;
+            }
+
+            for (var c = -1; c <= 1; c += 1) {
+
+              if (col + c < 0 || moduleCount <= col + c) {
+                continue;
+              }
+
+              if (r == 0 && c == 0) {
+                continue;
+              }
+
+              if (dark == qrcode.isDark(row + r, col + c) ) {
+                sameCount += 1;
+              }
+            }
+          }
+
+          if (sameCount > 5) {
+            lostPoint += (3 + sameCount - 5);
+          }
+        }
+      };
+
+      // LEVEL2
+
+      for (var row = 0; row < moduleCount - 1; row += 1) {
+        for (var col = 0; col < moduleCount - 1; col += 1) {
+          var count = 0;
+          if (qrcode.isDark(row, col) ) count += 1;
+          if (qrcode.isDark(row + 1, col) ) count += 1;
+          if (qrcode.isDark(row, col + 1) ) count += 1;
+          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
+          if (count == 0 || count == 4) {
+            lostPoint += 3;
+          }
+        }
+      }
+
+      // LEVEL3
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount - 6; col += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row, col + 1)
+              &&  qrcode.isDark(row, col + 2)
+              &&  qrcode.isDark(row, col + 3)
+              &&  qrcode.isDark(row, col + 4)
+              && !qrcode.isDark(row, col + 5)
+              &&  qrcode.isDark(row, col + 6) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount - 6; row += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row + 1, col)
+              &&  qrcode.isDark(row + 2, col)
+              &&  qrcode.isDark(row + 3, col)
+              &&  qrcode.isDark(row + 4, col)
+              && !qrcode.isDark(row + 5, col)
+              &&  qrcode.isDark(row + 6, col) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      // LEVEL4
+
+      var darkCount = 0;
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount; row += 1) {
+          if (qrcode.isDark(row, col) ) {
+            darkCount += 1;
+          }
+        }
+      }
+
+      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+      lostPoint += ratio * 10;
+
+      return lostPoint;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // QRMath
+  //---------------------------------------------------------------------
+
+  var QRMath = function() {
+
+    var EXP_TABLE = new Array(256);
+    var LOG_TABLE = new Array(256);
+
+    // initialize tables
+    for (var i = 0; i < 8; i += 1) {
+      EXP_TABLE[i] = 1 << i;
+    }
+    for (var i = 8; i < 256; i += 1) {
+      EXP_TABLE[i] = EXP_TABLE[i - 4]
+        ^ EXP_TABLE[i - 5]
+        ^ EXP_TABLE[i - 6]
+        ^ EXP_TABLE[i - 8];
+    }
+    for (var i = 0; i < 255; i += 1) {
+      LOG_TABLE[EXP_TABLE[i] ] = i;
+    }
+
+    var _this = {};
+
+    _this.glog = function(n) {
+
+      if (n < 1) {
+        throw 'glog(' + n + ')';
+      }
+
+      return LOG_TABLE[n];
+    };
+
+    _this.gexp = function(n) {
+
+      while (n < 0) {
+        n += 255;
+      }
+
+      while (n >= 256) {
+        n -= 255;
+      }
+
+      return EXP_TABLE[n];
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrPolynomial
+  //---------------------------------------------------------------------
+
+  function qrPolynomial(num, shift) {
+
+    if (typeof num.length == 'undefined') {
+      throw num.length + '/' + shift;
+    }
+
+    var _num = function() {
+      var offset = 0;
+      while (offset < num.length && num[offset] == 0) {
+        offset += 1;
+      }
+      var _num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i += 1) {
+        _num[i] = num[i + offset];
+      }
+      return _num;
+    }();
+
+    var _this = {};
+
+    _this.getAt = function(index) {
+      return _num[index];
+    };
+
+    _this.getLength = function() {
+      return _num.length;
+    };
+
+    _this.multiply = function(e) {
+
+      var num = new Array(_this.getLength() + e.getLength() - 1);
+
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        for (var j = 0; j < e.getLength(); j += 1) {
+          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
+        }
+      }
+
+      return qrPolynomial(num, 0);
+    };
+
+    _this.mod = function(e) {
+
+      if (_this.getLength() - e.getLength() < 0) {
+        return _this;
+      }
+
+      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
+
+      var num = new Array(_this.getLength() );
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        num[i] = _this.getAt(i);
+      }
+
+      for (var i = 0; i < e.getLength(); i += 1) {
+        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
+      }
+
+      // recursive call
+      return qrPolynomial(num, 0).mod(e);
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // QRRSBlock
+  //---------------------------------------------------------------------
+
+  var QRRSBlock = function() {
+
+    var RS_BLOCK_TABLE = [
+
+      // L
+      // M
+      // Q
+      // H
+
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12, 7, 37, 13],
+
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+
+    var qrRSBlock = function(totalCount, dataCount) {
+      var _this = {};
+      _this.totalCount = totalCount;
+      _this.dataCount = dataCount;
+      return _this;
+    };
+
+    var _this = {};
+
+    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
+
+      switch(errorCorrectionLevel) {
+      case QRErrorCorrectionLevel.L :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+      case QRErrorCorrectionLevel.M :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+      case QRErrorCorrectionLevel.Q :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+      case QRErrorCorrectionLevel.H :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+      default :
+        return undefined;
+      }
+    };
+
+    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
+
+      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
+
+      if (typeof rsBlock == 'undefined') {
+        throw 'bad rs block @ typeNumber:' + typeNumber +
+            '/errorCorrectionLevel:' + errorCorrectionLevel;
+      }
+
+      var length = rsBlock.length / 3;
+
+      var list = [];
+
+      for (var i = 0; i < length; i += 1) {
+
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+
+        for (var j = 0; j < count; j += 1) {
+          list.push(qrRSBlock(totalCount, dataCount) );
+        }
+      }
+
+      return list;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrBitBuffer
+  //---------------------------------------------------------------------
+
+  var qrBitBuffer = function() {
+
+    var _buffer = [];
+    var _length = 0;
+
+    var _this = {};
+
+    _this.getBuffer = function() {
+      return _buffer;
+    };
+
+    _this.getAt = function(index) {
+      var bufIndex = Math.floor(index / 8);
+      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+    };
+
+    _this.put = function(num, length) {
+      for (var i = 0; i < length; i += 1) {
+        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+      }
+    };
+
+    _this.getLengthInBits = function() {
+      return _length;
+    };
+
+    _this.putBit = function(bit) {
+
+      var bufIndex = Math.floor(_length / 8);
+      if (_buffer.length <= bufIndex) {
+        _buffer.push(0);
+      }
+
+      if (bit) {
+        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
+      }
+
+      _length += 1;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrNumber
+  //---------------------------------------------------------------------
+
+  var qrNumber = function(data) {
+
+    var _mode = QRMode.MODE_NUMBER;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _data;
+
+      var i = 0;
+
+      while (i + 2 < data.length) {
+        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
+        i += 3;
+      }
+
+      if (i < data.length) {
+        if (data.length - i == 1) {
+          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
+        } else if (data.length - i == 2) {
+          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
+        }
+      }
+    };
+
+    var strToNum = function(s) {
+      var num = 0;
+      for (var i = 0; i < s.length; i += 1) {
+        num = num * 10 + chatToNum(s.charAt(i) );
+      }
+      return num;
+    };
+
+    var chatToNum = function(c) {
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      }
+      throw 'illegal char :' + c;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrAlphaNum
+  //---------------------------------------------------------------------
+
+  var qrAlphaNum = function(data) {
+
+    var _mode = QRMode.MODE_ALPHA_NUM;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var s = _data;
+
+      var i = 0;
+
+      while (i + 1 < s.length) {
+        buffer.put(
+          getCode(s.charAt(i) ) * 45 +
+          getCode(s.charAt(i + 1) ), 11);
+        i += 2;
+      }
+
+      if (i < s.length) {
+        buffer.put(getCode(s.charAt(i) ), 6);
+      }
+    };
+
+    var getCode = function(c) {
+
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      } else if ('A' <= c && c <= 'Z') {
+        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+      } else {
+        switch (c) {
+        case ' ' : return 36;
+        case '$' : return 37;
+        case '%' : return 38;
+        case '*' : return 39;
+        case '+' : return 40;
+        case '-' : return 41;
+        case '.' : return 42;
+        case '/' : return 43;
+        case ':' : return 44;
+        default :
+          throw 'illegal char :' + c;
+        }
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qr8BitByte
+  //---------------------------------------------------------------------
+
+  var qr8BitByte = function(data) {
+
+    var _mode = QRMode.MODE_8BIT_BYTE;
+    var _data = data;
+    var _bytes = qrcode.stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _bytes.length;
+    };
+
+    _this.write = function(buffer) {
+      for (var i = 0; i < _bytes.length; i += 1) {
+        buffer.put(_bytes[i], 8);
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrKanji
+  //---------------------------------------------------------------------
+
+  var qrKanji = function(data) {
+
+    var _mode = QRMode.MODE_KANJI;
+    var _data = data;
+
+    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
+    if (!stringToBytes) {
+      throw 'sjis not supported.';
+    }
+    !function(c, code) {
+      // self test for sjis support.
+      var test = stringToBytes(c);
+      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
+        throw 'sjis not supported.';
+      }
+    }('\u53cb', 0x9746);
+
+    var _bytes = stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return ~~(_bytes.length / 2);
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _bytes;
+
+      var i = 0;
+
+      while (i + 1 < data.length) {
+
+        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
+
+        if (0x8140 <= c && c <= 0x9FFC) {
+          c -= 0x8140;
+        } else if (0xE040 <= c && c <= 0xEBBF) {
+          c -= 0xC140;
+        } else {
+          throw 'illegal char at ' + (i + 1) + '/' + c;
+        }
+
+        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
+
+        buffer.put(c, 13);
+
+        i += 2;
+      }
+
+      if (i < data.length) {
+        throw 'illegal char at ' + (i + 1);
+      }
+    };
+
+    return _this;
+  };
+
+  //=====================================================================
+  // GIF Support etc.
+  //
+
+  //---------------------------------------------------------------------
+  // byteArrayOutputStream
+  //---------------------------------------------------------------------
+
+  var byteArrayOutputStream = function() {
+
+    var _bytes = [];
+
+    var _this = {};
+
+    _this.writeByte = function(b) {
+      _bytes.push(b & 0xff);
+    };
+
+    _this.writeShort = function(i) {
+      _this.writeByte(i);
+      _this.writeByte(i >>> 8);
+    };
+
+    _this.writeBytes = function(b, off, len) {
+      off = off || 0;
+      len = len || b.length;
+      for (var i = 0; i < len; i += 1) {
+        _this.writeByte(b[i + off]);
+      }
+    };
+
+    _this.writeString = function(s) {
+      for (var i = 0; i < s.length; i += 1) {
+        _this.writeByte(s.charCodeAt(i) );
+      }
+    };
+
+    _this.toByteArray = function() {
+      return _bytes;
+    };
+
+    _this.toString = function() {
+      var s = '';
+      s += '[';
+      for (var i = 0; i < _bytes.length; i += 1) {
+        if (i > 0) {
+          s += ',';
+        }
+        s += _bytes[i];
+      }
+      s += ']';
+      return s;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64EncodeOutputStream
+  //---------------------------------------------------------------------
+
+  var base64EncodeOutputStream = function() {
+
+    var _buffer = 0;
+    var _buflen = 0;
+    var _length = 0;
+    var _base64 = '';
+
+    var _this = {};
+
+    var writeEncoded = function(b) {
+      _base64 += String.fromCharCode(encode(b & 0x3f) );
+    };
+
+    var encode = function(n) {
+      if (n < 0) {
+        // error.
+      } else if (n < 26) {
+        return 0x41 + n;
+      } else if (n < 52) {
+        return 0x61 + (n - 26);
+      } else if (n < 62) {
+        return 0x30 + (n - 52);
+      } else if (n == 62) {
+        return 0x2b;
+      } else if (n == 63) {
+        return 0x2f;
+      }
+      throw 'n:' + n;
+    };
+
+    _this.writeByte = function(n) {
+
+      _buffer = (_buffer << 8) | (n & 0xff);
+      _buflen += 8;
+      _length += 1;
+
+      while (_buflen >= 6) {
+        writeEncoded(_buffer >>> (_buflen - 6) );
+        _buflen -= 6;
+      }
+    };
+
+    _this.flush = function() {
+
+      if (_buflen > 0) {
+        writeEncoded(_buffer << (6 - _buflen) );
+        _buffer = 0;
+        _buflen = 0;
+      }
+
+      if (_length % 3 != 0) {
+        // padding
+        var padlen = 3 - _length % 3;
+        for (var i = 0; i < padlen; i += 1) {
+          _base64 += '=';
+        }
+      }
+    };
+
+    _this.toString = function() {
+      return _base64;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64DecodeInputStream
+  //---------------------------------------------------------------------
+
+  var base64DecodeInputStream = function(str) {
+
+    var _str = str;
+    var _pos = 0;
+    var _buffer = 0;
+    var _buflen = 0;
+
+    var _this = {};
+
+    _this.read = function() {
+
+      while (_buflen < 8) {
+
+        if (_pos >= _str.length) {
+          if (_buflen == 0) {
+            return -1;
+          }
+          throw 'unexpected end of file./' + _buflen;
+        }
+
+        var c = _str.charAt(_pos);
+        _pos += 1;
+
+        if (c == '=') {
+          _buflen = 0;
+          return -1;
+        } else if (c.match(/^\s$/) ) {
+          // ignore if whitespace.
+          continue;
+        }
+
+        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
+        _buflen += 6;
+      }
+
+      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
+      _buflen -= 8;
+      return n;
+    };
+
+    var decode = function(c) {
+      if (0x41 <= c && c <= 0x5a) {
+        return c - 0x41;
+      } else if (0x61 <= c && c <= 0x7a) {
+        return c - 0x61 + 26;
+      } else if (0x30 <= c && c <= 0x39) {
+        return c - 0x30 + 52;
+      } else if (c == 0x2b) {
+        return 62;
+      } else if (c == 0x2f) {
+        return 63;
+      } else {
+        throw 'c:' + c;
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // gifImage (B/W)
+  //---------------------------------------------------------------------
+
+  var gifImage = function(width, height) {
+
+    var _width = width;
+    var _height = height;
+    var _data = new Array(width * height);
+
+    var _this = {};
+
+    _this.setPixel = function(x, y, pixel) {
+      _data[y * _width + x] = pixel;
+    };
+
+    _this.write = function(out) {
+
+      //---------------------------------
+      // GIF Signature
+
+      out.writeString('GIF87a');
+
+      //---------------------------------
+      // Screen Descriptor
+
+      out.writeShort(_width);
+      out.writeShort(_height);
+
+      out.writeByte(0x80); // 2bit
+      out.writeByte(0);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Global Color Map
+
+      // black
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+
+      // white
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+
+      //---------------------------------
+      // Image Descriptor
+
+      out.writeString(',');
+      out.writeShort(0);
+      out.writeShort(0);
+      out.writeShort(_width);
+      out.writeShort(_height);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Local Color Map
+
+      //---------------------------------
+      // Raster Data
+
+      var lzwMinCodeSize = 2;
+      var raster = getLZWRaster(lzwMinCodeSize);
+
+      out.writeByte(lzwMinCodeSize);
+
+      var offset = 0;
+
+      while (raster.length - offset > 255) {
+        out.writeByte(255);
+        out.writeBytes(raster, offset, 255);
+        offset += 255;
+      }
+
+      out.writeByte(raster.length - offset);
+      out.writeBytes(raster, offset, raster.length - offset);
+      out.writeByte(0x00);
+
+      //---------------------------------
+      // GIF Terminator
+      out.writeString(';');
+    };
+
+    var bitOutputStream = function(out) {
+
+      var _out = out;
+      var _bitLength = 0;
+      var _bitBuffer = 0;
+
+      var _this = {};
+
+      _this.write = function(data, length) {
+
+        if ( (data >>> length) != 0) {
+          throw 'length over';
+        }
+
+        while (_bitLength + length >= 8) {
+          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
+          length -= (8 - _bitLength);
+          data >>>= (8 - _bitLength);
+          _bitBuffer = 0;
+          _bitLength = 0;
+        }
+
+        _bitBuffer = (data << _bitLength) | _bitBuffer;
+        _bitLength = _bitLength + length;
+      };
+
+      _this.flush = function() {
+        if (_bitLength > 0) {
+          _out.writeByte(_bitBuffer);
+        }
+      };
+
+      return _this;
+    };
+
+    var getLZWRaster = function(lzwMinCodeSize) {
+
+      var clearCode = 1 << lzwMinCodeSize;
+      var endCode = (1 << lzwMinCodeSize) + 1;
+      var bitLength = lzwMinCodeSize + 1;
+
+      // Setup LZWTable
+      var table = lzwTable();
+
+      for (var i = 0; i < clearCode; i += 1) {
+        table.add(String.fromCharCode(i) );
+      }
+      table.add(String.fromCharCode(clearCode) );
+      table.add(String.fromCharCode(endCode) );
+
+      var byteOut = byteArrayOutputStream();
+      var bitOut = bitOutputStream(byteOut);
+
+      // clear code
+      bitOut.write(clearCode, bitLength);
+
+      var dataIndex = 0;
+
+      var s = String.fromCharCode(_data[dataIndex]);
+      dataIndex += 1;
+
+      while (dataIndex < _data.length) {
+
+        var c = String.fromCharCode(_data[dataIndex]);
+        dataIndex += 1;
+
+        if (table.contains(s + c) ) {
+
+          s = s + c;
+
+        } else {
+
+          bitOut.write(table.indexOf(s), bitLength);
+
+          if (table.size() < 0xfff) {
+
+            if (table.size() == (1 << bitLength) ) {
+              bitLength += 1;
+            }
+
+            table.add(s + c);
+          }
+
+          s = c;
+        }
+      }
+
+      bitOut.write(table.indexOf(s), bitLength);
+
+      // end code
+      bitOut.write(endCode, bitLength);
+
+      bitOut.flush();
+
+      return byteOut.toByteArray();
+    };
+
+    var lzwTable = function() {
+
+      var _map = {};
+      var _size = 0;
+
+      var _this = {};
+
+      _this.add = function(key) {
+        if (_this.contains(key) ) {
+          throw 'dup key:' + key;
+        }
+        _map[key] = _size;
+        _size += 1;
+      };
+
+      _this.size = function() {
+        return _size;
+      };
+
+      _this.indexOf = function(key) {
+        return _map[key];
+      };
+
+      _this.contains = function(key) {
+        return typeof _map[key] != 'undefined';
+      };
+
+      return _this;
+    };
+
+    return _this;
+  };
+
+  var createDataURL = function(width, height, getPixel) {
+    var gif = gifImage(width, height);
+    for (var y = 0; y < height; y += 1) {
+      for (var x = 0; x < width; x += 1) {
+        gif.setPixel(x, y, getPixel(x, y) );
+      }
+    }
+
+    var b = byteArrayOutputStream();
+    gif.write(b);
+
+    var base64 = base64EncodeOutputStream();
+    var bytes = b.toByteArray();
+    for (var i = 0; i < bytes.length; i += 1) {
+      base64.writeByte(bytes[i]);
+    }
+    base64.flush();
+
+    return 'data:image/gif;base64,' + base64;
+  };
+
+  //---------------------------------------------------------------------
+  // returns qrcode function.
+
+  return qrcode;
+}();
+
+// multibyte support
+!function() {
+
+  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
+    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
+    function toUTF8Array(str) {
+      var utf8 = [];
+      for (var i=0; i < str.length; i++) {
+        var charcode = str.charCodeAt(i);
+        if (charcode < 0x80) utf8.push(charcode);
+        else if (charcode < 0x800) {
+          utf8.push(0xc0 | (charcode >> 6),
+              0x80 | (charcode & 0x3f));
+        }
+        else if (charcode < 0xd800 || charcode >= 0xe000) {
+          utf8.push(0xe0 | (charcode >> 12),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+        // surrogate pair
+        else {
+          i++;
+          // UTF-16 encodes 0x10000-0x10FFFF by
+          // subtracting 0x10000 and splitting the
+          // 20 bits of 0x0-0xFFFFF into two halves
+          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
+            | (str.charCodeAt(i) & 0x3ff));
+          utf8.push(0xf0 | (charcode >>18),
+              0x80 | ((charcode>>12) & 0x3f),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+      }
+      return utf8;
+    }
+    return toUTF8Array(s);
+  };
+
+}();
+
+(function (factory) {
+  if (typeof define === 'function' && define.amd) {
+      define([], factory);
+  } else if (typeof exports === 'object') {
+      module.exports = factory();
+  }
+}(function () {
+    return qrcode;
+}));
+
+</script>
+<!-- Browser Edition data/API shim — replaces Electron main.js + preload.js + lowdb with localStorage -->
+<script>
+/* ==========================================================================
+   Browser Edition data layer.
+   Replaces main.js + preload.js + db/database.js (Electron/Node/lowdb) with
+   a localStorage-backed store, exposing the exact same window.api surface
+   that renderer/app.js already expects. app.js itself is unmodified.
+   All data stays on this device, inside this browser, under one storage key.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const DB_KEY = 'sds_browser_db_v1';
+
+  function uuid() {
+    if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0, v = c === 'x' ? r : (r & 0x3) | 0x8;
+      return v.toString(16);
+    });
+  }
+
+  function blankWeek(v = 0) {
+    return { sun: v, mon: v, tue: v, wed: v, thu: v, fri: v, sat: v };
+  }
+
+  function seedData() {
+    const today = new Date().toISOString().slice(0, 10);
+
+    const areas = [
+      { id: uuid(), code: 'ARE-A-0001', name: 'CHENNAI' },
+      { id: uuid(), code: 'ARE-A-0002', name: 'CBE' },
+      { id: uuid(), code: 'ARE-A-0003', name: 'CALICUT' }
+    ];
+
+    const suppliers = [
+      { id: uuid(), code: 'SUP-A-0088', name: 'ANANDAVIKATAN', addr1: 'CHENNAI', entryDate: '2019-04-05' },
+      { id: uuid(), code: 'SUP-A-0002', name: 'ANANDAVIKATAN', addr1: 'CHENNAI', entryDate: '2019-04-08' },
+      { id: uuid(), code: 'SUP-D-0001', name: 'DINAKARAN', addr1: 'CBE', entryDate: '2019-05-01' },
+      { id: uuid(), code: 'SUP-H-0004', name: 'HINDU', addr1: 'CHENNAI', entryDate: '2019-06-23' },
+      { id: uuid(), code: 'SUP-H-0002', name: 'HINDU', addr1: '', entryDate: '2019-06-03' },
+      { id: uuid(), code: 'SUP-I-0002', name: 'INDIAN EXPRESS', addr1: 'CBE', entryDate: '2016-07-19' },
+      { id: uuid(), code: 'SUP-I-0001', name: 'INDIAN EXPRESS P LTD', addr1: 'CBE', entryDate: '2018-05-29' },
+      { id: uuid(), code: 'SUP-K-0006', name: 'KUMUDAM', addr1: 'CHENNAI', entryDate: '2022-07-07' },
+      { id: uuid(), code: 'SUP-K-0009', name: 'KUMUDAM SNEHIDHI', addr1: 'CHENNAI', entryDate: '2020-01-19' },
+      { id: uuid(), code: 'SUP-M-0002', name: 'MALAYALA MANORAMA', addr1: 'CALICUT', entryDate: '2021-02-09' },
+      { id: uuid(), code: 'SUP-P-0001', name: 'S SUBRAMANIYAM', addr1: 'SRI KRISHNA GARDENS VARA', entryDate: '2006-09-27' },
+      { id: uuid(), code: 'SUP-T-0003', name: 'THE HINDU HOTEL SUPPLY', addr1: 'CHENNAI', entryDate: '2021-08-13' },
+      { id: uuid(), code: 'SUP-Y-0001', name: 'YOUNG WORLD', addr1: 'CHENNAI', entryDate: '2020-07-24' }
+    ];
+
+    const magazines = [
+      { id: uuid(), code: 'MAG-0001', name: 'ANANDA VIKATAN', shortName1: 'A.VIKATAN', shortName2: 'AVK', type: 'WEEKLY', supplyStatus: 'Supp.1', commission: 10, rates: blankWeek(15) },
+      { id: uuid(), code: 'MAG-0002', name: 'KUMUDAM', shortName1: 'KUMUDAM', shortName2: 'KMD', type: 'WEEKLY', supplyStatus: 'Supp.1', commission: 10, rates: blankWeek(15) },
+      { id: uuid(), code: 'MAG-0003', name: 'THE HINDU', shortName1: 'HINDU', shortName2: 'THE', type: 'DAILY', supplyStatus: 'Supp.1', commission: 12, rates: { sun: 8, mon: 6, tue: 6, wed: 6, thu: 6, fri: 6, sat: 6 } },
+      { id: uuid(), code: 'MAG-0004', name: 'DINAKARAN', shortName1: 'DINAKARAN', shortName2: 'DKN', type: 'DAILY', supplyStatus: 'Supp.1', commission: 12, rates: blankWeek(5) },
+      { id: uuid(), code: 'MAG-0005', name: 'INDIAN EXPRESS', shortName1: 'IND.EXPRESS', shortName2: 'IE', type: 'DAILY', supplyStatus: 'Supp.1', commission: 12, rates: blankWeek(7) },
+      { id: uuid(), code: 'MAG-0006', name: 'MALAYALA MANORAMA', shortName1: 'MANORAMA', shortName2: 'MM', type: 'DAILY', supplyStatus: 'Supp.1', commission: 12, rates: blankWeek(6) }
+    ];
+
+    const subscribers = [
+      {
+        id: uuid(), partyCode: 'SUB-0001', partyName: 'R. SUBRAMANIAN',
+        areaCode: 'ARE-A-0001', subAreaName: 'ANNA NAGAR', activeState: 'YES',
+        address: '12, 4TH STREET, ANNA NAGAR', pincode: '600040', phone: '9840012345',
+        serviceCharge: 0, paymentMode: 'MONTHLY', deposit: 0, openBalance: 0, doorNo: '12',
+        entryDate: today,
+        items: [
+          { magazineCode: 'MAG-0003', magazineName: 'THE HINDU', salesState: 'YES', qty: blankWeek(1) },
+          { magazineCode: 'MAG-0001', magazineName: 'ANANDA VIKATAN', salesState: 'YES', qty: { sun: 0, mon: 0, tue: 0, wed: 1, thu: 0, fri: 0, sat: 0 } }
+        ]
+      },
+      {
+        id: uuid(), partyCode: 'SUB-0002', partyName: 'K. LAKSHMI',
+        areaCode: 'ARE-A-0002', subAreaName: 'RS PURAM', activeState: 'YES',
+        address: '45, DB ROAD, RS PURAM', pincode: '641002', phone: '9843098765',
+        serviceCharge: 0, paymentMode: 'MONTHLY', deposit: 100, openBalance: 0, doorNo: '45',
+        entryDate: today,
+        items: [
+          { magazineCode: 'MAG-0006', magazineName: 'MALAYALA MANORAMA', salesState: 'YES', qty: blankWeek(1) }
+        ]
+      }
+    ];
+
+    return {
+      suppliers, magazines, areas,
+      subDealers: [], stalls: [], subscribers,
+      purchases: [], despatches: [], counterSales: [], unsold: [],
+      salesBills: [], billCollections: [],
+      users: [{ id: uuid(), username: 'admin', password: 'admin123', fullName: 'Administrator', role: 'ADMIN', active: true }],
+      company: {
+        name: 'S.R. PAPER MART News Agencies',
+        addr1: '19, N.K. Palayam Road, Leka Clinic Campus,',
+        addr2: 'Varadharajapuram, Coimbatore - 641 015.',
+        phone: '', mobile: '94420 02114', email: '', gstin: '',
+        upiId: '', upiName: 'S.R. PAPER MART News Agencies', logo: '',
+        footerNote: 'Thank you for your continued subscription.'
+      },
+      meta: { seeded: true, nextBillNo: 1001 }
+    };
+  }
+
+  function loadData() {
+    try {
+      const raw = localStorage.getItem(DB_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) { /* fall through to reseed */ }
+    const fresh = seedData();
+    localStorage.setItem(DB_KEY, JSON.stringify(fresh));
+    return fresh;
+  }
+
+  let DATA = loadData();
+  function persist() { localStorage.setItem(DB_KEY, JSON.stringify(DATA)); }
+
+  function listOf(name) { return DATA[name] || []; }
+
+  function upsert(name, record) {
+    if (!DATA[name]) DATA[name] = [];
+    if (!record.id) {
+      record.id = uuid();
+      DATA[name].push(record);
+    } else {
+      const idx = DATA[name].findIndex((r) => r.id === record.id);
+      if (idx >= 0) DATA[name][idx] = Object.assign({}, DATA[name][idx], record);
+      else DATA[name].push(record);
+    }
+    persist();
+    return record;
+  }
+
+  function removeById(name, id) {
+    DATA[name] = (DATA[name] || []).filter((r) => r.id !== id);
+    persist();
+    return true;
+  }
+
+  function nextBillNo() {
+    const n = DATA.meta.nextBillNo;
+    DATA.meta.nextBillNo = n + 1;
+    persist();
+    return n;
+  }
+
+  function entityApi(name) {
+    return {
+      list: async () => listOf(name),
+      save: async (record) => upsert(name, record),
+      delete: async (id) => removeById(name, id)
+    };
+  }
+
+  // ---- QR generation (in-browser, via bundled qrcode.js — no network needed) ----
+  async function qrGenerate(text) {
+    try {
+      const qr = window.qrcode(0, 'M'); // typeNumber 0 = auto-detect
+      qr.addData(text || '');
+      qr.make();
+      const dataUrl = qr.createDataURL(6, 8);
+      return { ok: true, dataUrl };
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+  }
+
+  // ---- WhatsApp: open wa.me in a new tab (same behaviour as shell.openExternal) ----
+  async function whatsappSend({ phone, message }) {
+    const digits = String(phone || '').replace(/[^0-9]/g, '');
+    if (!digits) return { ok: false, message: 'No phone number on file for this subscriber.' };
+    const withCountry = digits.length === 10 ? `91${digits}` : digits;
+    const url = `https://wa.me/${withCountry}?text=${encodeURIComponent(message || '')}`;
+    window.open(url, '_blank');
+    return { ok: true };
+  }
+
+  // ---- Print / PDF: open a preview window, same wrapPrintable markup as before ----
+  function wrapPrintable(html, title) {
+    return `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>${title || 'Print'}</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #131a22; padding: 24px; }
+      h1, h2, h3 { margin: 0 0 6px; }
+      table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
+      th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+      th { background: #f0f3f7; }
+      .print-toolbar { margin-bottom: 16px; }
+      .print-toolbar button { padding: 8px 16px; font-size: 13px; cursor: pointer; }
+      @media print { .print-toolbar { display: none; } }
+    </style>
+    </head><body>
+    <div class="print-toolbar"><button onclick="window.print()">🖨 Print</button></div>
+    ${html}
+    </body></html>`;
+  }
+
+  async function printShow({ html, title }) {
+    const w = window.open('', '_blank');
+    if (!w) return { ok: false, message: 'Please allow pop-ups to open the print preview.' };
+    w.document.open();
+    w.document.write(wrapPrintable(html, title));
+    w.document.close();
+    return { ok: true };
+  }
+
+  async function printExportPdf({ html, title }) {
+    const w = window.open('', '_blank');
+    if (!w) return { ok: false, message: 'Please allow pop-ups to export as PDF.' };
+    w.document.open();
+    w.document.write(wrapPrintable(html, title));
+    w.document.close();
+    // Give the new window a moment to render, then trigger the browser's
+    // print dialog — the user picks "Save as PDF" as the destination.
+    setTimeout(() => { try { w.focus(); w.print(); } catch (e) { /* ignore */ } }, 400);
+    return { ok: true, filePath: 'PDF via the print dialog (choose "Save as PDF")' };
+  }
+
+  // ---- Backup: download the whole dataset as a JSON file ----
+  async function utilsBackup() {
+    const filename = `distribution-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return { ok: true, filePath: filename };
+  }
+
+  // ---- Restore: pick a JSON file and replace the whole dataset ----
+  async function utilsRestore() {
+    return new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'application/json,.json';
+      input.style.display = 'none';
+      document.body.appendChild(input);
+      let settled = false;
+      const finish = (result) => { if (settled) return; settled = true; input.remove(); resolve(result); };
+
+      input.addEventListener('change', () => {
+        const file = input.files && input.files[0];
+        if (!file) { finish({ ok: false }); return; }
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            DATA = parsed;
+            persist();
+            finish({ ok: true });
+          } catch (e) {
+            finish({ ok: false, message: 'That file is not a valid backup (invalid JSON).' });
+          }
+        };
+        reader.onerror = () => finish({ ok: false, message: 'Could not read the selected file.' });
+        reader.readAsText(file);
+      });
+      // Most modern browsers fire 'cancel' on the input if the user closes the file picker.
+      input.addEventListener('cancel', () => finish({ ok: false }));
+      input.click();
+    });
+  }
+
+  window.api = {
+    suppliers: entityApi('suppliers'),
+    magazines: entityApi('magazines'),
+    areas: entityApi('areas'),
+    subDealers: entityApi('subDealers'),
+    stalls: entityApi('stalls'),
+    subscribers: entityApi('subscribers'),
+    purchases: {
+      list: async () => listOf('purchases'),
+      save: async (record) => {
+        record.totalAmount = (record.items || []).reduce((s, i) => s + Number(i.amount || 0), 0);
+        return upsert('purchases', record);
+      },
+      delete: async (id) => removeById('purchases', id)
+    },
+    despatches: entityApi('despatches'),
+    counterSales: {
+      list: async () => listOf('counterSales'),
+      save: async (record) => {
+        record.totalAmount = (record.items || []).reduce((s, i) => s + Number(i.amount || 0), 0);
+        return upsert('counterSales', record);
+      },
+      delete: async (id) => removeById('counterSales', id)
+    },
+    unsold: {
+      list: async () => listOf('unsold'),
+      save: async (record) => upsert('unsold', record)
+    },
+    salesBills: {
+      list: async () => listOf('salesBills'),
+      save: async (record) => {
+        if (!record.id) record.billNo = nextBillNo();
+        return upsert('salesBills', record);
+      },
+      delete: async (id) => removeById('salesBills', id)
+    },
+    billCollections: {
+      list: async () => listOf('billCollections'),
+      save: async (record) => upsert('billCollections', record)
+    },
+
+    reports: {
+      magazineList: async () => listOf('magazines'),
+      subscriberList: async () => {
+        const areas = listOf('areas');
+        return listOf('subscribers').map((s) => ({
+          ...s,
+          areaName: (areas.find((a) => a.code === s.areaCode) || {}).name || ''
+        }));
+      },
+      areawiseSubscribers: async () => {
+        const areas = listOf('areas');
+        const subs = listOf('subscribers');
+        return areas.map((a) => ({ area: a, subscribers: subs.filter((s) => s.areaCode === a.code) }));
+      },
+      purchaseRegister: async ({ from, to } = {}) => {
+        let rows = listOf('purchases');
+        if (from) rows = rows.filter((r) => r.date >= from);
+        if (to) rows = rows.filter((r) => r.date <= to);
+        return rows;
+      },
+      salesRegister: async ({ from, to } = {}) => {
+        let rows = listOf('counterSales');
+        if (from) rows = rows.filter((r) => r.date >= from);
+        if (to) rows = rows.filter((r) => r.date <= to);
+        return rows;
+      },
+      profitLoss: async ({ from, to } = {}) => {
+        let purchases = listOf('purchases');
+        let sales = listOf('counterSales');
+        let bills = listOf('salesBills');
+        if (from) { purchases = purchases.filter((r) => r.date >= from); sales = sales.filter((r) => r.date >= from); }
+        if (to) { purchases = purchases.filter((r) => r.date <= to); sales = sales.filter((r) => r.date <= to); }
+        const totalPurchase = purchases.reduce((s, r) => s + Number(r.totalAmount || 0), 0);
+        const totalCounterSales = sales.reduce((s, r) => s + Number(r.totalAmount || 0), 0);
+        const totalBilled = bills.reduce((s, r) => s + Number(r.amount || 0), 0);
+        return {
+          totalPurchase, totalCounterSales, totalBilled,
+          totalRevenue: totalCounterSales + totalBilled,
+          profitLoss: (totalCounterSales + totalBilled) - totalPurchase
+        };
+      },
+      outstanding: async () => {
+        const bills = listOf('salesBills');
+        const collections = listOf('billCollections');
+        return bills.map((b) => {
+          const collected = collections.filter((c) => c.billNo === b.billNo).reduce((s, c) => s + Number(c.amount || 0), 0);
+          return { ...b, collected, balance: Number(b.amount || 0) - collected };
+        });
+      }
+    },
+
+    utils: {
+      search: async (term) => {
+        term = (term || '').toLowerCase();
+        if (!term) return { suppliers: [], magazines: [], subscribers: [] };
+        return {
+          suppliers: listOf('suppliers').filter((s) => (s.name + s.code).toLowerCase().includes(term)),
+          magazines: listOf('magazines').filter((m) => (m.name + m.code).toLowerCase().includes(term)),
+          subscribers: listOf('subscribers').filter((s) => (s.partyName + s.partyCode).toLowerCase().includes(term))
+        };
+      },
+      backup: utilsBackup,
+      restore: utilsRestore
+    },
+
+    app: {
+      info: async () => ({ version: '4.0 (Web Edition)', dbFile: 'Browser Local Storage — this device & browser only' })
+    },
+
+    company: {
+      get: async () => DATA.company,
+      save: async (record) => { DATA.company = Object.assign({}, DATA.company, record); persist(); return DATA.company; }
+    },
+
+    auth: {
+      login: async ({ username, password }) => {
+        const user = listOf('users').find(
+          (u) => (u.username || '').toLowerCase() === (username || '').toLowerCase() && u.active !== false
+        );
+        if (!user || user.password !== password) return { ok: false, message: 'Invalid username or password.' };
+        return { ok: true, user: { id: user.id, username: user.username, fullName: user.fullName, role: user.role } };
+      },
+      users: {
+        list: async () => listOf('users').map((u) => ({ ...u, password: undefined })),
+        save: async (record) => {
+          if (record.id && !record.password) {
+            const existing = listOf('users').find((u) => u.id === record.id);
+            if (existing) record.password = existing.password;
+          }
+          return upsert('users', record);
+        },
+        delete: async (id) => removeById('users', id)
+      }
+    },
+
+    qr: { generate: qrGenerate },
+    whatsapp: { send: whatsappSend },
+    print: { show: printShow, exportPdf: printExportPdf }
+  };
+})();
+
+</script>
+<!-- Application logic (unchanged from the desktop app) -->
+<script>
+// app.js - renderer process (no Node integration; only window.api is exposed)
+
+/* ============================= Utilities ============================= */
+
+const DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const DOW_LABEL = { sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat' };
+
+function fmtMoney(n) {
+  n = Number(n || 0);
+  return '₹ ' + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtDate(d) {
+  if (!d) return '';
+  const dt = new Date(d);
+  if (isNaN(dt)) return d;
+  return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function todayISO() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function toast(message, type = '') {
+  const root = document.getElementById('toastRoot');
+  const div = document.createElement('div');
+  div.className = `toast ${type}`.trim();
+  div.textContent = message;
+  root.appendChild(div);
+  setTimeout(() => div.remove(), 2600);
+}
+
+function el(html) {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+}
+
+/* ============================= Modal ============================= */
+
+function openModal(title, bodyHtml, { wide = false, actionsHtml = '', onMount = null } = {}) {
+  const root = document.getElementById('modalRoot');
+  const box = document.getElementById('modalBox');
+  box.className = 'modal-box' + (wide ? ' wide' : '');
+  box.innerHTML = `
+    <div class="modal-head">
+      <h3>${escapeHtml(title)}</h3>
+      <span class="close" id="modalClose">✕</span>
+    </div>
+    <div class="modal-body">${bodyHtml}</div>
+    ${actionsHtml ? `<div class="modal-actions">${actionsHtml}</div>` : ''}
+  `;
+  root.classList.remove('hidden');
+  document.getElementById('modalClose').onclick = closeModal;
+  document.getElementById('modalBackdrop').onclick = closeModal;
+  if (onMount) onMount(box);
+}
+
+function closeModal() {
+  document.getElementById('modalRoot').classList.add('hidden');
+}
+
+/* ============================= Table helper ============================= */
+
+function renderTable(columns, rows, { emptyText = 'No records yet.' } = {}) {
+  const head = columns.map((c) => `<th>${escapeHtml(c.label)}</th>`).join('');
+  const body = rows.length
+    ? rows.map((r) => `<tr>${columns.map((c) => `<td>${c.render ? c.render(r) : escapeHtml(r[c.key] ?? '')}</td>`).join('')}</tr>`).join('')
+    : `<tr class="empty-row"><td colspan="${columns.length}">${escapeHtml(emptyText)}</td></tr>`;
+  return `<div class="table-wrap"><table class="grid"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+/* ============================= Export / Print helpers (Reports + Bills) ============================= */
+
+function exportControlsHtml(idPrefix = '') {
+  return `
+    <div class="export-controls">
+      <button class="btn btn-ghost-icon" id="${idPrefix}printBtn" title="Print">🖨 Print</button>
+      <button class="btn btn-ghost-icon" id="${idPrefix}pdfBtn" title="Export as PDF">⬇ Export PDF</button>
+    </div>
+  `;
+}
+
+function wireExportControls(content, title, htmlGetter, idPrefix = '') {
+  const printBtn = content.querySelector(`#${idPrefix}printBtn`);
+  const pdfBtn = content.querySelector(`#${idPrefix}pdfBtn`);
+  if (printBtn) printBtn.onclick = () => window.api.print.show({ html: `<h2>${escapeHtml(title)}</h2>` + htmlGetter(), title });
+  if (pdfBtn) pdfBtn.onclick = async () => {
+    const res = await window.api.print.exportPdf({
+      html: `<h2>${escapeHtml(title)}</h2>` + htmlGetter(),
+      title,
+      filename: title.replace(/[^a-z0-9]+/gi, '_')
+    });
+    if (res.ok) toast('Exported to ' + res.filePath, 'success');
+    else if (res.message) toast(res.message, 'error');
+  };
+}
+
+function dateFilterToolbarHtml({ from = '', to = '' } = {}) {
+  return `
+    <div class="toolbar report-toolbar">
+      <label>From</label><input type="date" id="rptFrom" value="${escapeHtml(from)}" />
+      <label>To</label><input type="date" id="rptTo" value="${escapeHtml(to)}" />
+      <button class="btn btn-primary" id="rptFilterBtn">Filter</button>
+      <div class="spacer"></div>
+      ${exportControlsHtml()}
+    </div>
+  `;
+}
+
+/* ============================= WhatsApp helper ============================= */
+
+async function sendWhatsapp(phone, message, okMsg = 'Opening WhatsApp…') {
+  if (!phone) { toast('No phone number on file for this subscriber', 'error'); return false; }
+  const res = await window.api.whatsapp.send({ phone, message });
+  if (res.ok) toast(okMsg, 'success'); else toast(res.message || 'Could not open WhatsApp', 'error');
+  return res.ok;
+}
+
+function delay(ms) { return new Promise((res) => setTimeout(res, ms)); }
+
+/* ============================= Navigation ============================= */
+
+const NAV = [
+  {
+    group: 'General', open: true,
+    items: [{ id: 'dashboard', label: 'Dashboard' }]
+  },
+  {
+    group: 'Master', open: true,
+    items: [
+      { id: 'master-company', label: 'Company' },
+      { id: 'master-supplier', label: 'Supplier Entry' },
+      { id: 'master-magazine', label: 'Magazine Entry' },
+      { id: 'master-area', label: 'Area Entry' },
+      { id: 'master-subdealer', label: 'Sub-Dealer Entry' },
+      { id: 'master-subscriber', label: 'Subscriber Entry' },
+      { id: 'master-stall', label: 'Stall Entry' }
+    ]
+  },
+  {
+    group: 'Transaction', open: false,
+    items: [
+      { id: 'txn-purchase', label: 'Purchase Posting' },
+      { id: 'txn-despatch', label: 'Despatch Chart' },
+      { id: 'txn-sales', label: 'Sales Posting' },
+      { id: 'txn-counter', label: 'Counter Sales' },
+      { id: 'txn-unsold', label: 'Unsold' }
+    ]
+  },
+  {
+    group: 'Bill', open: false,
+    items: [
+      { id: 'bill-sales', label: 'Sales Bill' },
+      { id: 'bill-collection', label: 'Bill Collection' }
+    ]
+  },
+  {
+    group: 'Reports', open: false,
+    items: [
+      { id: 'rpt-magazine', label: 'Magazine List' },
+      { id: 'rpt-subscriber', label: 'Subscriberwise Magazine List' },
+      { id: 'rpt-areawise', label: 'Areawise Subscriber List' },
+      { id: 'rpt-purchase', label: 'Supplier Wise Purchase Details' },
+      { id: 'rpt-sales', label: 'Sales Register' },
+      { id: 'rpt-outstanding', label: 'Subscriber Payment Details' },
+      { id: 'rpt-pl', label: 'Profit / Loss Statement' }
+    ]
+  },
+  {
+    group: 'Utilities', open: false,
+    items: [
+      { id: 'util-search', label: 'Search' },
+      { id: 'util-users', label: 'Login Accounts' },
+      { id: 'util-backup', label: 'Backup / Restore' }
+    ]
+  }
+];
+
+const CRUMB = {};
+NAV.forEach((g) => g.items.forEach((i) => (CRUMB[i.id] = `${g.group} / ${i.label}`)));
+CRUMB['dashboard'] = 'Dashboard';
+
+// Icons for the Reports group's visual tiles on the Dashboard — kept in sync with NAV's 'Reports' group above.
+const REPORT_ICONS = {
+  'rpt-magazine': '📰',
+  'rpt-subscriber': '🧑‍🤝‍🧑',
+  'rpt-areawise': '🗺️',
+  'rpt-purchase': '📦',
+  'rpt-sales': '🧾',
+  'rpt-outstanding': '💳',
+  'rpt-pl': '📈'
+};
+const REPORT_TILES = NAV.find(g => g.group === 'Reports').items.map(i => ({ id: i.id, label: i.label, icon: REPORT_ICONS[i.id] || '📄' }));
+
+function renderNav(activeId) {
+  const nav = document.getElementById('nav');
+  nav.innerHTML = NAV.map((g, gi) => `
+    <div class="nav-group ${g.open ? 'open' : ''}" data-gi="${gi}">
+      <div class="nav-group-title">
+        <span>${escapeHtml(g.group)}</span>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="nav-items">
+        ${g.items.map((i) => `<div class="nav-item ${i.id === activeId ? 'active' : ''}" data-id="${i.id}">${escapeHtml(i.label)}</div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  nav.querySelectorAll('.nav-group-title').forEach((titleEl) => {
+    titleEl.addEventListener('click', () => {
+      const groupEl = titleEl.parentElement;
+      const gi = Number(groupEl.dataset.gi);
+      NAV[gi].open = !NAV[gi].open;
+      groupEl.classList.toggle('open', NAV[gi].open);
+    });
+  });
+
+  nav.querySelectorAll('.nav-item').forEach((itemEl) => {
+    itemEl.addEventListener('click', () => navigate(itemEl.dataset.id));
+  });
+}
+
+/* ============================= Router ============================= */
+
+const VIEWS = {}; // id -> async render(container)
+
+function registerView(id, fn) { VIEWS[id] = fn; }
+
+async function navigate(id) {
+  document.getElementById('crumbs').textContent = CRUMB[id] || id;
+  renderNav(id);
+  const content = document.getElementById('content');
+  content.innerHTML = '<div style="padding:40px;text-align:center;color:#8a97a6;">Loading…</div>';
+  try {
+    const fn = VIEWS[id];
+    if (!fn) { content.innerHTML = `<div class="panel"><div class="panel-body">View not found: ${escapeHtml(id)}</div></div>`; return; }
+    await fn(content);
+  } catch (err) {
+    console.error(err);
+    content.innerHTML = `<div class="panel"><div class="panel-body">Something went wrong loading this screen.<br><small>${escapeHtml(err.message)}</small></div></div>`;
+  }
+}
+
+/* ============================= Clock ============================= */
+
+function tickClock() {
+  const clock = document.getElementById('clock');
+  const now = new Date();
+  clock.textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }) +
+    '  ' + now.toLocaleTimeString('en-GB');
+}
+setInterval(tickClock, 1000);
+
+/* ============================= Dashboard ============================= */
+
+registerView('dashboard', async (content) => {
+  const [suppliers, magazines, subscribers, purchases, sales, outstanding] = await Promise.all([
+    window.api.suppliers.list(),
+    window.api.magazines.list(),
+    window.api.subscribers.list(),
+    window.api.purchases.list(),
+    window.api.counterSales.list(),
+    window.api.reports.outstanding()
+  ]);
+
+  const today = todayISO();
+  const todaysPurchase = purchases.filter(p => p.date === today).reduce((s, p) => s + Number(p.totalAmount || 0), 0);
+  const todaysSales = sales.filter(s => s.date === today).reduce((s, r) => s + Number(r.totalAmount || 0), 0);
+  const totalOutstanding = outstanding.reduce((s, o) => s + Math.max(0, o.balance), 0);
+
+  // Today's despatch chart: copies to go out today, per magazine, from active subscriptions
+  const dow = DOW[new Date().getDay()];
+  const despatchTotals = {};
+  magazines.forEach(m => despatchTotals[m.code] = { name: m.name, qty: 0 });
+  subscribers.filter(s => s.activeState !== 'NO').forEach(s => {
+    (s.items || []).forEach(it => {
+      if (it.salesState === 'NO') return;
+      const q = Number(it.qty?.[dow] || 0);
+      if (!despatchTotals[it.magazineCode]) despatchTotals[it.magazineCode] = { name: it.magazineName, qty: 0 };
+      despatchTotals[it.magazineCode].qty += q;
+    });
+  });
+  const despatchRows = Object.values(despatchTotals).filter(r => r.qty > 0).sort((a, b) => b.qty - a.qty);
+  const maxQty = Math.max(1, ...despatchRows.map(r => r.qty));
+  const totalDespatch = despatchRows.reduce((s, r) => s + r.qty, 0);
+
+  content.innerHTML = `
+    <div class="hint-banner">✅ Everything on this screen runs fully offline — all data is stored locally on this machine.</div>
+    <div class="card-grid">
+      <div class="stat-card"><div class="stat-icon">📚</div><div class="label">Suppliers</div><div class="value">${suppliers.length}</div></div>
+      <div class="stat-card warm"><div class="stat-icon">📰</div><div class="label">Magazines</div><div class="value">${magazines.length}</div></div>
+      <div class="stat-card good"><div class="stat-icon">🧑‍🤝‍🧑</div><div class="label">Subscribers</div><div class="value">${subscribers.length}</div></div>
+      <div class="stat-card"><div class="stat-icon">🛒</div><div class="label">Today's Purchase</div><div class="value">${fmtMoney(todaysPurchase)}</div></div>
+      <div class="stat-card good"><div class="stat-icon">💰</div><div class="label">Today's Counter Sales</div><div class="value">${fmtMoney(todaysSales)}</div></div>
+      <div class="stat-card bad"><div class="stat-icon">⏳</div><div class="label">Outstanding (Bills)</div><div class="value">${fmtMoney(totalOutstanding)}</div></div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="panel">
+        <div class="panel-header"><div><h2>📦 Today's Despatch Chart</h2><div class="sub">${escapeHtml(DOW_LABEL[dow])} &middot; ${fmtDate(today)} &middot; ${totalDespatch} copies total</div></div></div>
+        <div class="panel-body">
+          ${despatchRows.length ? `
+            <div class="despatch-chart">
+              ${despatchRows.map(r => `
+                <div class="despatch-row">
+                  <div class="despatch-label">${escapeHtml(r.name)}</div>
+                  <div class="despatch-bar-track">
+                    <div class="despatch-bar" style="width:${Math.max(4, (r.qty / maxQty) * 100)}%"></div>
+                  </div>
+                  <div class="despatch-qty">${r.qty}</div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<div class="empty-row" style="text-align:center;padding:26px;color:var(--ink-600);font-style:italic;">No active subscriptions for today.</div>`}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><h2>⚡ Quick Actions</h2></div>
+        <div class="panel-body quick-actions">
+          <button class="btn btn-primary" id="qaSupplier">+ New Supplier</button>
+          <button class="btn btn-primary" id="qaMagazine">+ New Magazine</button>
+          <button class="btn btn-primary" id="qaSubscriber">+ New Subscriber</button>
+          <button class="btn" id="qaPurchase">Purchase Posting</button>
+          <button class="btn" id="qaBill">Sales Bill</button>
+          <button class="btn" id="qaOutstanding">View Outstanding</button>
+          <button class="btn" id="qaCompany">Company Profile</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:20px;">
+      <div class="panel-header"><div><h2>📊 Reports</h2><div class="sub">Jump straight to any report &mdash; same list as the Reports menu.</div></div></div>
+      <div class="panel-body">
+        <div class="report-tiles">
+          ${REPORT_TILES.map(t => `
+            <div class="report-tile" data-id="${t.id}">
+              <div class="report-tile-icon">${t.icon}</div>
+              <div class="report-tile-label">${escapeHtml(t.label)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  content.querySelectorAll('.report-tile').forEach(el => el.onclick = () => navigate(el.dataset.id));
+  content.querySelector('#qaSupplier').onclick = () => navigate('master-supplier');
+  content.querySelector('#qaMagazine').onclick = () => navigate('master-magazine');
+  content.querySelector('#qaSubscriber').onclick = () => navigate('master-subscriber');
+  content.querySelector('#qaPurchase').onclick = () => navigate('txn-purchase');
+  content.querySelector('#qaBill').onclick = () => navigate('bill-sales');
+  content.querySelector('#qaOutstanding').onclick = () => navigate('rpt-outstanding');
+  content.querySelector('#qaCompany').onclick = () => navigate('master-company');
+});
+
+/* ============================= Generic Master CRUD ============================= */
+
+function buildFormHtml(fields, values = {}) {
+  return `<div class="form-grid">${fields.map((f) => {
+    const val = values[f.key] ?? f.default ?? '';
+    const span = f.span2 ? ' span-2' : '';
+    if (f.type === 'select') {
+      const opts = (f.options || []).map((o) => `<option value="${escapeHtml(o.value)}" ${String(o.value) === String(val) ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
+      return `<div class="field${span}"><label>${escapeHtml(f.label)}</label><select data-field="${f.key}">${opts}</select></div>`;
+    }
+    if (f.type === 'textarea') {
+      return `<div class="field${span}"><label>${escapeHtml(f.label)}</label><textarea rows="2" data-field="${f.key}">${escapeHtml(val)}</textarea></div>`;
+    }
+    return `<div class="field${span}"><label>${escapeHtml(f.label)}</label><input type="${f.type || 'text'}" data-field="${f.key}" value="${escapeHtml(val)}" /></div>`;
+  }).join('')}</div>`;
+}
+
+function readForm(box, fields) {
+  const out = {};
+  fields.forEach((f) => {
+    const input = box.querySelector(`[data-field="${f.key}"]`);
+    if (!input) return;
+    out[f.key] = f.type === 'number' ? Number(input.value || 0) : input.value;
+  });
+  return out;
+}
+
+function genericMasterView(viewId, api, { title, subtitle, fields, columns, idLabel = 'Code' }) {
+  registerView(viewId, async (content) => {
+    let records = await api.list();
+
+    function draw() {
+      content.innerHTML = `
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>${escapeHtml(title)}</h2>
+              ${subtitle ? `<div class="sub">${escapeHtml(subtitle)}</div>` : ''}
+            </div>
+            <button class="btn btn-primary" id="addBtn">+ Add New</button>
+          </div>
+          <div class="panel-body">
+            ${renderTable([...columns, { label: '', render: (r) => `
+                <button class="btn btn-sm editBtn" data-id="${r.id}">Edit</button>
+                <button class="btn btn-sm btn-danger delBtn" data-id="${r.id}">Delete</button>
+              ` }], records, { emptyText: `No ${title.toLowerCase()} yet. Click "Add New" to create one.` })}
+          </div>
+        </div>
+      `;
+
+      content.querySelector('#addBtn').onclick = () => openForm(null);
+      content.querySelectorAll('.editBtn').forEach((b) => b.onclick = () => openForm(records.find(r => r.id === b.dataset.id)));
+      content.querySelectorAll('.delBtn').forEach((b) => b.onclick = async () => {
+        if (!confirm('Delete this record?')) return;
+        await api.delete(b.dataset.id);
+        records = await api.list();
+        draw();
+        toast('Deleted', 'success');
+      });
+    }
+
+    async function resolvedFields() {
+      const resolved = [];
+      for (const f of fields) {
+        if (typeof f.options === 'function') {
+          resolved.push({ ...f, options: await f.options() });
+        } else resolved.push(f);
+      }
+      return resolved;
+    }
+
+    async function openForm(record) {
+      const rf = await resolvedFields();
+      openModal(record ? `Edit ${title}` : `New ${title}`, buildFormHtml(rf, record || {}), {
+        actionsHtml: `<button class="btn" id="cancelBtn">Cancel</button><button class="btn btn-primary" id="saveBtn">Save</button>`,
+        onMount: (box) => {
+          box.querySelector('#cancelBtn').onclick = closeModal;
+          box.querySelector('#saveBtn').onclick = async () => {
+            const data = readForm(box, rf);
+            if (record) data.id = record.id;
+            try {
+              await api.save(data);
+              closeModal();
+              records = await api.list();
+              draw();
+              toast('Saved successfully', 'success');
+            } catch (e) {
+              toast('Could not save: ' + e.message, 'error');
+            }
+          };
+        }
+      });
+    }
+
+    draw();
+  });
+}
+
+/* ---- Areas ---- */
+genericMasterView('master-area', window.api.areas, {
+  title: 'Area Master',
+  subtitle: 'Define the delivery areas used across subscribers and dealers.',
+  fields: [
+    { key: 'code', label: 'Area Code', span2: false },
+    { key: 'name', label: 'Area Name' }
+  ],
+  columns: [
+    { key: 'code', label: 'Area Code' },
+    { key: 'name', label: 'Area Name' }
+  ]
+});
+
+/* ---- Sub-Dealers ---- */
+genericMasterView('master-subdealer', window.api.subDealers, {
+  title: 'Sub-Dealer Master',
+  fields: [
+    { key: 'code', label: 'Sub-Dealer Code' },
+    { key: 'name', label: 'Sub-Dealer Name' },
+    { key: 'areaCode', label: 'Area', type: 'select', options: async () => (await window.api.areas.list()).map(a => ({ value: a.code, label: `${a.code} - ${a.name}` })) },
+    { key: 'phone', label: 'Phone' }
+  ],
+  columns: [
+    { key: 'code', label: 'Code' },
+    { key: 'name', label: 'Name' },
+    { key: 'areaCode', label: 'Area' },
+    { key: 'phone', label: 'Phone' }
+  ]
+});
+
+/* ---- Stalls ---- */
+genericMasterView('master-stall', window.api.stalls, {
+  title: 'Stall Master',
+  fields: [
+    { key: 'code', label: 'Stall Code' },
+    { key: 'name', label: 'Stall Name' },
+    { key: 'areaCode', label: 'Area', type: 'select', options: async () => (await window.api.areas.list()).map(a => ({ value: a.code, label: `${a.code} - ${a.name}` })) },
+    { key: 'phone', label: 'Phone' },
+    { key: 'address', label: 'Address', type: 'textarea', span2: true }
+  ],
+  columns: [
+    { key: 'code', label: 'Code' },
+    { key: 'name', label: 'Name' },
+    { key: 'areaCode', label: 'Area' }
+  ]
+});
+
+/* ---- Suppliers ---- */
+genericMasterView('master-supplier', window.api.suppliers, {
+  title: 'Supplier Master',
+  subtitle: 'Publishers / distributors who supply magazines and newspapers to you.',
+  fields: [
+    { key: 'code', label: 'Supplier Code' },
+    { key: 'name', label: 'Supplier Name' },
+    { key: 'addr1', label: 'Address' },
+    { key: 'phone', label: 'Phone' },
+    { key: 'entryDate', label: 'Entry Date', type: 'date', default: todayISO() }
+  ],
+  columns: [
+    { key: 'code', label: 'Sup. Code' },
+    { key: 'name', label: 'Supplier Name' },
+    { key: 'addr1', label: 'Address' },
+    { label: 'Entry Date', render: (r) => fmtDate(r.entryDate) }
+  ]
+});
+
+/* ============================= Company Module ============================= */
+
+registerView('master-company', async (content) => {
+  let company = await window.api.company.get();
+
+  function upiUri(c) {
+    const params = new URLSearchParams({
+      pa: c.upiId || '',
+      pn: c.upiName || c.name || '',
+      cu: 'INR'
+    });
+    return `upi://pay?${params.toString()}`;
+  }
+
+  async function draw() {
+    content.innerHTML = `
+      <div class="panel">
+        <div class="panel-header">
+          <div><h2>Company Profile</h2><div class="sub">Your business details, GSTIN and UPI ID &mdash; used on Sales Bills, WhatsApp messages and printed reports.</div></div>
+        </div>
+        <div class="panel-body">
+          <div class="company-layout">
+            <div class="form-grid">
+              <div class="field span-2"><label>Company Name</label><input data-field="name" value="${escapeHtml(company.name || '')}" /></div>
+              <div class="field"><label>Address Line 1</label><input data-field="addr1" value="${escapeHtml(company.addr1 || '')}" /></div>
+              <div class="field"><label>Address Line 2</label><input data-field="addr2" value="${escapeHtml(company.addr2 || '')}" /></div>
+              <div class="field"><label>Phone</label><input data-field="phone" value="${escapeHtml(company.phone || '')}" /></div>
+              <div class="field"><label>Mobile</label><input data-field="mobile" value="${escapeHtml(company.mobile || '')}" /></div>
+              <div class="field"><label>Email</label><input data-field="email" value="${escapeHtml(company.email || '')}" /></div>
+              <div class="field"><label>GSTIN</label><input data-field="gstin" value="${escapeHtml(company.gstin || '')}" /></div>
+              <div class="field"><label>UPI ID (VPA)</label><input data-field="upiId" placeholder="yourname@upi" value="${escapeHtml(company.upiId || '')}" /></div>
+              <div class="field"><label>UPI Payee Name</label><input data-field="upiName" value="${escapeHtml(company.upiName || '')}" /></div>
+              <div class="field span-2"><label>Company Logo</label><input type="file" id="logoInput" accept="image/*" /></div>
+              <div class="field span-2"><label>Bill Footer Note</label><textarea rows="2" data-field="footerNote">${escapeHtml(company.footerNote || '')}</textarea></div>
+            </div>
+
+            <div class="company-side">
+              <div class="qr-card">
+                <div class="qr-card-title">UPI QR Code</div>
+                <div id="qrPreview" class="qr-preview">${company.logo ? '' : ''}<span class="qr-placeholder">Enter a UPI ID and click Generate</span></div>
+                <button class="btn btn-sm" id="genQrBtn" type="button">🔁 Generate / Refresh QR</button>
+              </div>
+              ${company.logo ? `<div class="logo-preview-card"><div class="qr-card-title">Current Logo</div><img src="${company.logo}" alt="logo" /></div>` : ''}
+            </div>
+          </div>
+
+          <div style="margin-top:16px;text-align:right;">
+            <button class="btn btn-primary" id="saveCompanyBtn">Save Company Profile</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    let pendingLogo = company.logo || '';
+
+    content.querySelector('#logoInput').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { pendingLogo = reader.result; toast('Logo loaded — click Save to apply', 'success'); };
+      reader.readAsDataURL(file);
+    };
+
+    async function refreshQr() {
+      const upiId = content.querySelector('[data-field="upiId"]').value.trim();
+      const upiName = content.querySelector('[data-field="upiName"]').value.trim() || content.querySelector('[data-field="name"]').value.trim();
+      const preview = content.querySelector('#qrPreview');
+      if (!upiId) { preview.innerHTML = '<span class="qr-placeholder">Enter a UPI ID and click Generate</span>'; return; }
+      preview.innerHTML = '<span class="qr-placeholder">Generating…</span>';
+      const res = await window.api.qr.generate(upiUri({ upiId, upiName }));
+      preview.innerHTML = res.ok ? `<img src="${res.dataUrl}" alt="UPI QR" />` : `<span class="qr-placeholder">${escapeHtml(res.message || 'Could not generate QR')}</span>`;
+    }
+    content.querySelector('#genQrBtn').onclick = refreshQr;
+    if (company.upiId) refreshQr();
+
+    content.querySelector('#saveCompanyBtn').onclick = async () => {
+      const data = {
+        name: content.querySelector('[data-field="name"]').value,
+        addr1: content.querySelector('[data-field="addr1"]').value,
+        addr2: content.querySelector('[data-field="addr2"]').value,
+        phone: content.querySelector('[data-field="phone"]').value,
+        mobile: content.querySelector('[data-field="mobile"]').value,
+        email: content.querySelector('[data-field="email"]').value,
+        gstin: content.querySelector('[data-field="gstin"]').value,
+        upiId: content.querySelector('[data-field="upiId"]').value,
+        upiName: content.querySelector('[data-field="upiName"]').value,
+        footerNote: content.querySelector('[data-field="footerNote"]').value,
+        logo: pendingLogo
+      };
+      company = await window.api.company.save(data);
+      toast('Company profile saved', 'success');
+      draw();
+    };
+  }
+
+  draw();
+});
+
+/* ============================= Login Accounts (Utilities) ============================= */
+
+registerView('util-users', async (content) => {
+  let users = await window.api.auth.users.list();
+
+  function draw() {
+    content.innerHTML = `
+      <div class="panel">
+        <div class="panel-header">
+          <div><h2>Login Accounts</h2><div class="sub">Users allowed to sign in to this app.</div></div>
+          <button class="btn btn-primary" id="addBtn">+ Add User</button>
+        </div>
+        <div class="panel-body">
+          ${renderTable([
+            { key: 'username', label: 'Username' },
+            { key: 'fullName', label: 'Full Name' },
+            { key: 'role', label: 'Role' },
+            { label: 'Active', render: r => `<span class="badge ${r.active !== false ? 'yes' : 'no'}">${r.active !== false ? 'YES' : 'NO'}</span>` },
+            { label: '', render: r => `<button class="btn btn-sm editBtn" data-id="${r.id}">Edit</button> <button class="btn btn-sm btn-danger delBtn" data-id="${r.id}">Delete</button>` }
+          ], users, { emptyText: 'No login accounts yet.' })}
+        </div>
+      </div>
+    `;
+    content.querySelector('#addBtn').onclick = () => openForm(null);
+    content.querySelectorAll('.editBtn').forEach(b => b.onclick = () => openForm(users.find(u => u.id === b.dataset.id)));
+    content.querySelectorAll('.delBtn').forEach(b => b.onclick = async () => {
+      if (!confirm('Delete this login account?')) return;
+      await window.api.auth.users.delete(b.dataset.id);
+      users = await window.api.auth.users.list();
+      draw();
+      toast('Deleted', 'success');
+    });
+  }
+
+  function openForm(record) {
+    const body = `
+      <div class="form-grid">
+        <div class="field"><label>Username</label><input data-field="username" value="${escapeHtml(record?.username || '')}" /></div>
+        <div class="field"><label>Password</label><input type="password" data-field="password" placeholder="${record ? 'Leave blank to keep current' : ''}" /></div>
+        <div class="field"><label>Full Name</label><input data-field="fullName" value="${escapeHtml(record?.fullName || '')}" /></div>
+        <div class="field"><label>Role</label>
+          <select data-field="role"><option ${record?.role !== 'STAFF' ? 'selected' : ''}>ADMIN</option><option ${record?.role === 'STAFF' ? 'selected' : ''}>STAFF</option></select>
+        </div>
+        <div class="field"><label>Active</label>
+          <select data-field="active"><option value="true" ${record?.active !== false ? 'selected' : ''}>YES</option><option value="false" ${record?.active === false ? 'selected' : ''}>NO</option></select>
+        </div>
+      </div>
+    `;
+    openModal(record ? 'Edit Login Account' : 'New Login Account', body, {
+      actionsHtml: `<button class="btn" id="cancelBtn">Cancel</button><button class="btn btn-primary" id="saveBtn">Save</button>`,
+      onMount: (box) => {
+        box.querySelector('#cancelBtn').onclick = closeModal;
+        box.querySelector('#saveBtn').onclick = async () => {
+          const pw = box.querySelector('[data-field="password"]').value;
+          const data = {
+            id: record?.id,
+            username: box.querySelector('[data-field="username"]').value.trim(),
+            fullName: box.querySelector('[data-field="fullName"]').value,
+            role: box.querySelector('[data-field="role"]').value,
+            active: box.querySelector('[data-field="active"]').value === 'true'
+          };
+          if (pw) data.password = pw;
+          if (!record && !pw) { toast('Set a password for the new account', 'error'); return; }
+          try {
+            await window.api.auth.users.save(data);
+            closeModal();
+            users = await window.api.auth.users.list();
+            draw();
+            toast('Saved successfully', 'success');
+          } catch (e) { toast('Could not save: ' + e.message, 'error'); }
+        };
+      }
+    });
+  }
+
+  draw();
+});
+
+/* ============================= Magazine Master ============================= */
+
+registerView('master-magazine', async (content) => {
+  let magazines = await window.api.magazines.list();
+
+  function draw() {
+    content.innerHTML = `
+      <div class="panel">
+        <div class="panel-header">
+          <div><h2>Magazine Master</h2><div class="sub">Newspapers &amp; magazines you distribute, with day-wise cover rates.</div></div>
+          <button class="btn btn-primary" id="addBtn">+ Add New</button>
+        </div>
+        <div class="panel-body">
+          ${renderTable([
+            { key: 'code', label: 'Mag. Code' },
+            { key: 'name', label: 'Magazine Name' },
+            { key: 'type', label: 'Type' },
+            { key: 'commission', label: 'Commission %' },
+            { label: '', render: (r) => `<button class="btn btn-sm editBtn" data-id="${r.id}">Edit</button> <button class="btn btn-sm btn-danger delBtn" data-id="${r.id}">Delete</button>` }
+          ], magazines, { emptyText: 'No magazines yet.' })}
+        </div>
+      </div>
+    `;
+    content.querySelector('#addBtn').onclick = () => openForm(null);
+    content.querySelectorAll('.editBtn').forEach(b => b.onclick = () => openForm(magazines.find(m => m.id === b.dataset.id)));
+    content.querySelectorAll('.delBtn').forEach(b => b.onclick = async () => {
+      if (!confirm('Delete this magazine?')) return;
+      await window.api.magazines.delete(b.dataset.id);
+      magazines = await window.api.magazines.list();
+      draw();
+      toast('Deleted', 'success');
+    });
+  }
+
+  function openForm(record) {
+    const r = record || { type: 'DAILY', supplyStatus: 'Supp.1', rates: {} };
+    const rates = r.rates || {};
+    const body = `
+      <div class="form-grid">
+        <div class="field"><label>Magazine Code</label><input data-field="code" value="${escapeHtml(r.code || '')}" /></div>
+        <div class="field"><label>Magazine Name</label><input data-field="name" value="${escapeHtml(r.name || '')}" /></div>
+        <div class="field"><label>Short Name 1</label><input data-field="shortName1" value="${escapeHtml(r.shortName1 || '')}" /></div>
+        <div class="field"><label>Short Name 2</label><input data-field="shortName2" value="${escapeHtml(r.shortName2 || '')}" /></div>
+        <div class="field"><label>Magazine Type</label>
+          <select data-field="type">
+            ${['DAILY', 'WEEKLY', 'MONTHLY', 'FORTNIGHTLY'].map(t => `<option ${t === r.type ? 'selected' : ''}>${t}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field"><label>Commission %</label><input type="number" data-field="commission" value="${r.commission ?? 0}" /></div>
+      </div>
+      <div style="margin-top:16px;">
+        <label style="font-size:12px;font-weight:600;color:var(--ink-600);">Day-wise Cover Rate (₹)</label>
+        <div class="week-grid" style="margin-top:6px;">
+          ${DOW.map(d => `<div class="field"><label>${DOW_LABEL[d]}</label><input type="number" step="0.01" data-rate="${d}" value="${rates[d] ?? 0}" /></div>`).join('')}
+        </div>
+      </div>
+    `;
+    openModal(record ? 'Edit Magazine' : 'New Magazine', body, {
+      actionsHtml: `<button class="btn" id="cancelBtn">Cancel</button><button class="btn btn-primary" id="saveBtn">Save</button>`,
+      onMount: (box) => {
+        box.querySelector('#cancelBtn').onclick = closeModal;
+        box.querySelector('#saveBtn').onclick = async () => {
+          const data = {
+            id: record ? record.id : undefined,
+            code: box.querySelector('[data-field="code"]').value,
+            name: box.querySelector('[data-field="name"]').value,
+            shortName1: box.querySelector('[data-field="shortName1"]').value,
+            shortName2: box.querySelector('[data-field="shortName2"]').value,
+            type: box.querySelector('[data-field="type"]').value,
+            commission: Number(box.querySelector('[data-field="commission"]').value || 0),
+            rates: Object.fromEntries(DOW.map(d => [d, Number(box.querySelector(`[data-rate="${d}"]`).value || 0)]))
+          };
+          try {
+            await window.api.magazines.save(data);
+            closeModal();
+            magazines = await window.api.magazines.list();
+            draw();
+            toast('Saved successfully', 'success');
+          } catch (e) { toast('Could not save: ' + e.message, 'error'); }
+        };
+      }
+    });
+  }
+
+  draw();
+});
+
+/* ============================= Subscriber Master ============================= */
+
+registerView('master-subscriber', async (content) => {
+  let subscribers = await window.api.subscribers.list();
+  const areas = await window.api.areas.list();
+  const magazines = await window.api.magazines.list();
+
+  function areaName(code) { return (areas.find(a => a.code === code) || {}).name || ''; }
+
+  function draw() {
+    content.innerHTML = `
+      <div class="panel">
+        <div class="panel-header">
+          <div><h2>Subscriber Master</h2><div class="sub">Home-delivery subscribers and their magazine subscriptions.</div></div>
+          <button class="btn btn-primary" id="addBtn">+ Add New</button>
+        </div>
+        <div class="panel-body">
+          ${renderTable([
+            { key: 'partyCode', label: 'Party Code' },
+            { key: 'partyName', label: 'Party Name' },
+            { label: 'Area', render: (r) => areaName(r.areaCode) },
+            { label: 'Active', render: (r) => `<span class="badge ${r.activeState === 'YES' ? 'yes' : 'no'}">${escapeHtml(r.activeState || 'NO')}</span>` },
+            { label: 'Items', render: (r) => (r.items || []).length },
+            { label: '', render: (r) => `<button class="btn btn-sm editBtn" data-id="${r.id}">Edit</button> <button class="btn btn-sm btn-danger delBtn" data-id="${r.id}">Delete</button>` }
+          ], subscribers, { emptyText: 'No subscribers yet.' })}
+        </div>
+      </div>
+    `;
+    content.querySelector('#addBtn').onclick = () => openForm(null);
+    content.querySelectorAll('.editBtn').forEach(b => b.onclick = () => openForm(subscribers.find(s => s.id === b.dataset.id)));
+    content.querySelectorAll('.delBtn').forEach(b => b.onclick = async () => {
+      if (!confirm('Delete this subscriber?')) return;
+      await window.api.subscribers.delete(b.dataset.id);
+      subscribers = await window.api.subscribers.list();
+      draw();
+      toast('Deleted', 'success');
+    });
+  }
+
+  function openForm(record) {
+    let items = record ? JSON.parse(JSON.stringify(record.items || [])) : [];
+
+    function itemsTableHtml() {
+      return `
+        <div class="table-wrap" style="max-height:220px;">
+          <table class="grid item-list-table">
+            <thead><tr><th>Magazine</th>${DOW.map(d => `<th>${DOW_LABEL[d]}</th>`).join('')}<th>Active</th><th></th></tr></thead>
+            <tbody>
+              ${items.length ? items.map((it, idx) => `
+                <tr>
+                  <td>${escapeHtml(it.magazineName)}</td>
+                  ${DOW.map(d => `<td><input class="qty-input" type="number" min="0" data-item-idx="${idx}" data-item-day="${d}" value="${it.qty?.[d] ?? 0}" /></td>`).join('')}
+                  <td><span class="badge ${it.salesState === 'YES' ? 'yes' : 'no'}">${escapeHtml(it.salesState || 'YES')}</span></td>
+                  <td><button class="btn btn-sm btn-danger removeItemBtn" data-idx="${idx}">✕</button></td>
+                </tr>
+              `).join('') : `<tr class="empty-row"><td colspan="9">No magazines added yet.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    const body = `
+      <div class="form-grid">
+        <div class="field"><label>Entry Date</label><input type="date" data-field="entryDate" value="${record?.entryDate || todayISO()}" /></div>
+        <div class="field"><label>Party Code</label><input data-field="partyCode" value="${escapeHtml(record?.partyCode || '')}" /></div>
+        <div class="field span-2"><label>Party Name</label><input data-field="partyName" value="${escapeHtml(record?.partyName || '')}" /></div>
+        <div class="field"><label>Area</label>
+          <select data-field="areaCode">${areas.map(a => `<option value="${a.code}" ${a.code === record?.areaCode ? 'selected' : ''}>${escapeHtml(a.code)} - ${escapeHtml(a.name)}</option>`).join('')}</select>
+        </div>
+        <div class="field"><label>Sub-Area Name</label><input data-field="subAreaName" value="${escapeHtml(record?.subAreaName || '')}" /></div>
+        <div class="field span-2"><label>Address</label><textarea rows="2" data-field="address">${escapeHtml(record?.address || '')}</textarea></div>
+        <div class="field"><label>Pincode</label><input data-field="pincode" value="${escapeHtml(record?.pincode || '')}" /></div>
+        <div class="field"><label>Phone</label><input data-field="phone" value="${escapeHtml(record?.phone || '')}" /></div>
+        <div class="field"><label>Door No</label><input data-field="doorNo" value="${escapeHtml(record?.doorNo || '')}" /></div>
+        <div class="field"><label>Payment Mode</label>
+          <select data-field="paymentMode">${['MONTHLY', 'QUARTERLY', 'HALF-YEARLY', 'YEARLY'].map(m => `<option ${m === record?.paymentMode ? 'selected' : ''}>${m}</option>`).join('')}</select>
+        </div>
+        <div class="field"><label>Service Charge</label><input type="number" data-field="serviceCharge" value="${record?.serviceCharge ?? 0}" /></div>
+        <div class="field"><label>Deposit</label><input type="number" data-field="deposit" value="${record?.deposit ?? 0}" /></div>
+        <div class="field"><label>Opening Balance</label><input type="number" data-field="openBalance" value="${record?.openBalance ?? 0}" /></div>
+        <div class="field"><label>Active</label>
+          <select data-field="activeState"><option ${record?.activeState !== 'NO' ? 'selected' : ''}>YES</option><option ${record?.activeState === 'NO' ? 'selected' : ''}>NO</option></select>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <label style="font-size:13px;font-weight:600;">Magazine Subscriptions (Item List)</label>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="addMagSelect" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;">
+              ${magazines.map(m => `<option value="${m.code}" data-name="${escapeHtml(m.name)}">${escapeHtml(m.code)} - ${escapeHtml(m.name)}</option>`).join('')}
+            </select>
+            <button class="btn btn-sm" id="addItemBtn">+ Add</button>
+          </div>
+        </div>
+        <div id="itemsContainer">${itemsTableHtml()}</div>
+      </div>
+    `;
+
+    openModal(record ? 'Edit Subscriber' : 'New Subscriber', body, {
+      wide: true,
+      actionsHtml: `<button class="btn" id="cancelBtn">Cancel</button><button class="btn btn-primary" id="saveBtn">Save</button>`,
+      onMount: (box) => {
+        function redrawItems() { box.querySelector('#itemsContainer').innerHTML = itemsTableHtml(); bindItemEvents(); }
+
+        function bindItemEvents() {
+          box.querySelectorAll('.removeItemBtn').forEach(b => b.onclick = () => { items.splice(Number(b.dataset.idx), 1); redrawItems(); });
+          box.querySelectorAll('[data-item-idx]').forEach(inp => inp.onchange = () => {
+            const idx = Number(inp.dataset.itemIdx), day = inp.dataset.itemDay;
+            items[idx].qty[day] = Number(inp.value || 0);
+          });
+        }
+        bindItemEvents();
+
+        box.querySelector('#addItemBtn').onclick = () => {
+          const sel = box.querySelector('#addMagSelect');
+          const code = sel.value;
+          if (items.find(i => i.magazineCode === code)) { toast('Magazine already added', 'error'); return; }
+          const name = sel.selectedOptions[0].dataset.name;
+          items.push({ magazineCode: code, magazineName: name, salesState: 'YES', qty: blankWeekClient() });
+          redrawItems();
+        };
+
+        box.querySelector('#cancelBtn').onclick = closeModal;
+        box.querySelector('#saveBtn').onclick = async () => {
+          const data = {
+            id: record?.id,
+            entryDate: box.querySelector('[data-field="entryDate"]').value,
+            partyCode: box.querySelector('[data-field="partyCode"]').value,
+            partyName: box.querySelector('[data-field="partyName"]').value,
+            areaCode: box.querySelector('[data-field="areaCode"]').value,
+            subAreaName: box.querySelector('[data-field="subAreaName"]').value,
+            address: box.querySelector('[data-field="address"]').value,
+            pincode: box.querySelector('[data-field="pincode"]').value,
+            phone: box.querySelector('[data-field="phone"]').value,
+            doorNo: box.querySelector('[data-field="doorNo"]').value,
+            paymentMode: box.querySelector('[data-field="paymentMode"]').value,
+            serviceCharge: Number(box.querySelector('[data-field="serviceCharge"]').value || 0),
+            deposit: Number(box.querySelector('[data-field="deposit"]').value || 0),
+            openBalance: Number(box.querySelector('[data-field="openBalance"]').value || 0),
+            activeState: box.querySelector('[data-field="activeState"]').value,
+            items
+          };
+          try {
+            await window.api.subscribers.save(data);
+            closeModal();
+            subscribers = await window.api.subscribers.list();
+            draw();
+            toast('Saved successfully', 'success');
+          } catch (e) { toast('Could not save: ' + e.message, 'error'); }
+        };
+      }
+    });
+  }
+
+  function blankWeekClient() { return Object.fromEntries(DOW.map(d => [d, 0])); }
+
+  draw();
+});
+
+/* ============================= Transaction: Purchase Posting ============================= */
+
+registerView('txn-purchase', async (content) => {
+  const suppliers = await window.api.suppliers.list();
+  const magazines = await window.api.magazines.list();
+  let purchases = await window.api.purchases.list();
+  let cart = [];
+
+  function cartTotal() { return cart.reduce((s, i) => s + Number(i.amount || 0), 0); }
+
+  function draw() {
+    content.innerHTML = `
+      <div class="panel">
+        <div class="panel-header"><div><h2>Purchase Posting</h2><div class="sub">Record magazines/newspapers received from suppliers.</div></div></div>
+        <div class="panel-body">
+          <div class="form-grid cols-3" style="margin-bottom:14px;">
+            <div class="field"><label>Purchase Date</label><input type="date" id="purDate" value="${todayISO()}" /></div>
+            <div class="field"><label>Supplier</label>
+              <select id="purSupplier">${suppliers.map(s => `<option value="${s.code}">${escapeHtml(s.code)} - ${escapeHtml(s.name)}</option>`).join('')}</select>
+            </div>
+            <div class="field"><label>Magazine</label>
+              <select id="purMag">${magazines.map(m => `<option value="${m.code}" data-name="${escapeHtml(m.name)}">${escapeHtml(m.code)} - ${escapeHtml(m.name)}</option>`).join('')}</select>
+            </div>
+            <div class="field"><label>Quantity</label><input type="number" id="purQty" value="1" min="1" /></div>
+            <div class="field"><label>Rate (₹)</label><input type="number" id="purRate" step="0.01" value="0" /></div>
+            <div class="field" style="justify-content:flex-end;"><button class="btn btn-primary" id="addLineBtn">+ Add Line</button></div>
+          </div>
+
+          ${renderTable([
+            { key: 'magazineName', label: 'Magazine' },
+            { key: 'qty', label: 'Qty' },
+            { label: 'Rate', render: (r) => fmtMoney(r.rate) },
+            { label: 'Amount', render: (r) => fmtMoney(r.amount) },
+            { label: '', render: (r, i) => `<button class="btn btn-sm btn-danger removeCartBtn" data-idx="${cart.indexOf(r)}">✕</button>` }
+          ], cart, { emptyText: 'Add magazine lines above to build this purchase.' })}
+
+          <div style="text-align:right;margin-top:10px;font-weight:700;font-size:15px;">Total: ${fmtMoney(cartTotal())}</div>
+          <div style="text-align:right;margin-top:10px;">
+            <button class="btn btn-primary" id="postBtn" ${cart.length ? '' : 'disabled'}>Post Purchase</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><h2>Recent Purchases</h2></div>
+        <div class="panel-body">
+          ${renderTable([
+            { label: 'Date', render: (r) => fmtDate(r.date) },
+            { key: 'supplierCode', label: 'Supplier' },
+            { label: 'Items', render: (r) => (r.items || []).length },
+            { label: 'Total', render: (r) => fmtMoney(r.totalAmount) }
+          ], [...purchases].reverse().slice(0, 15), { emptyText: 'No purchases posted yet.' })}
+        </div>
+      </div>
+    `;
+
+    content.querySelector('#purMag').onchange = (e) => {
+      const opt = e.target.selectedOptions[0];
+      const mag = magazines.find(m => m.code === opt.value);
+      const dow = DOW[new Date(content.querySelector('#purDate').value || todayISO()).getDay()];
+      content.querySelector('#purRate').value = mag?.rates?.[dow] ?? 0;
+    };
+    content.querySelector('#purMag').dispatchEvent(new Event('change'));
+
+    content.querySelector('#addLineBtn').onclick = () => {
+      const magOpt = content.querySelector('#purMag').selectedOptions[0];
+      const qty = Number(content.querySelector('#purQty').value || 0);
+      const rate = Number(content.querySelector('#purRate').value || 0);
+      if (!qty) { toast('Enter a quantity', 'error'); return; }
+      cart.push({ magazineCode: magOpt.value, magazineName: magOpt.dataset.name, qty, rate, amount: qty * rate });
+      draw();
+    };
+
+    content.querySelectorAll('.removeCartBtn').forEach(b => b.onclick = () => { cart.splice(Number(b.dataset.idx), 1); draw(); });
+
+    const postBtn = content.querySelector('#postBtn');
+    if (postBtn) postBtn.onclick = async () => {
+      const record = {
+        date: content.querySelector('#purDate').value,
+        supplierCode: content.querySelector('#purSupplier').value,
+        items: cart
+      };
+      await window.api.purchases.save(record);
+      cart = [];
+      purchases = await window.api.purchases.list();
+      draw();
+      toast('Purchase posted', 'success');
+    };
+  }
+
+  draw();
+});
+
+/* ============================= Transaction: Despatch Chart ============================= */
+
+registerView('txn-despatch', async (content) => {
+  const subscribers = await window.api.subscribers.list();
+  const magazines = await window.api.magazines.list();
+
+  content.innerHTML = `
+    <div class="panel">
+      <div class="panel-header"><div><h2>Despatch Chart</h2><div class="sub">Shows how many copies of each magazine must go out today, based on active subscriptions.</div></div></div>
+      <div class="panel-body">
+        <div class="toolbar"><label style="font-size:13px;">Date:</label><input type="date" id="dDate" value="${todayISO()}" /></div>
+        <div id="despatchTable"></div>
+      </div>
+    </div>
+  `;
+
+  function draw() {
+    const dow = DOW[new Date(content.querySelector('#dDate').value || todayISO()).getDay()];
+    const totals = {};
+    magazines.forEach(m => totals[m.code] = { name: m.name, qty: 0 });
+    subscribers.filter(s => s.activeState !== 'NO').forEach(s => {
+      (s.items || []).forEach(it => {
+        if (it.salesState === 'NO') return;
+        const q = Number(it.qty?.[dow] || 0);
+        if (!totals[it.magazineCode]) totals[it.magazineCode] = { name: it.magazineName, qty: 0 };
+        totals[it.magazineCode].qty += q;
+      });
+    });
+    const rows = Object.entries(totals).map(([code, v]) => ({ code, name: v.name, qty: v.qty }));
+    content.querySelector('#despatchTable').innerHTML = renderTable([
+      { key: 'code', label: 'Magazine Code' },
+      { key: 'name', label: 'Magazine' },
+      { key: 'qty', label: 'Copies to Despatch' }
+    ], rows, { emptyText: 'No subscriptions found.' });
+  }
+
+  content.querySelector('#dDate').onchange = draw;
+  draw();
+});
+
+/* ============================= Transaction: Sales Posting (Customer Sales Posting) ============================= */
+
+registerView('txn-sales', async (content) => {
+  const subscribers = await window.api.subscribers.list();
+  let despatches = await window.api.despatches.list();
+
+  content.innerHTML = `
+    <div class="panel">
+      <div class="panel-header"><div><h2>Customer Sales Posting</h2><div class="sub">Confirm today's despatch as posted/delivered for a subscriber.</div></div></div>
+      <div class="panel-body">
+        <div class="form-grid cols-3">
+          <div class="field"><label>Sales Date</label><input type="date" id="sDate" value="${todayISO()}" /></div>
+          <div class="field"><label>Customer Type</label><select id="sCustType"><option>SUBSCRIBER</option><option>STALL</option></select></div>
+          <div class="field"><label>Subscriber</label>
+            <select id="sParty">${subscribers.map(s => `<option value="${s.partyCode}">${escapeHtml(s.partyCode)} - ${escapeHtml(s.partyName)}</option>`).join('')}</select>
+          </div>
+        </div>
+        <div id="sItemsPreview" style="margin:14px 0;"></div>
+        <button class="btn btn-primary" id="postSaleBtn">Post</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><h2>Recent Postings</h2></div>
+      <div class="panel-body" id="recentPostings"></div>
+    </div>
+  `;
+
+  function renderPreview() {
+    const code = content.querySelector('#sParty').value;
+    const sub = subscribers.find(s => s.partyCode === code);
+    const dow = DOW[new Date(content.querySelector('#sDate').value || todayISO()).getDay()];
+    const rows = (sub?.items || []).filter(i => i.salesState !== 'NO').map(i => ({ name: i.magazineName, qty: i.qty?.[dow] || 0 }));
+    content.querySelector('#sItemsPreview').innerHTML = renderTable([
+      { key: 'name', label: 'Magazine' }, { key: 'qty', label: 'Qty Today' }
+    ], rows, { emptyText: 'This subscriber has no active subscriptions.' });
+  }
+
+  function renderRecent() {
+    content.querySelector('#recentPostings').innerHTML = renderTable([
+      { label: 'Date', render: r => fmtDate(r.date) },
+      { key: 'customerType', label: 'Type' },
+      { key: 'partyCode', label: 'Party' },
+      { label: 'Items', render: r => (r.items || []).reduce((s, i) => s + Number(i.qty || 0), 0) }
+    ], [...despatches].reverse().slice(0, 15), { emptyText: 'No postings yet.' });
+  }
+
+  content.querySelector('#sParty').onchange = renderPreview;
+  content.querySelector('#sDate').onchange = renderPreview;
+  content.querySelector('#postSaleBtn').onclick = async () => {
+    const code = content.querySelector('#sParty').value;
+    const sub = subscribers.find(s => s.partyCode === code);
+    const dow = DOW[new Date(content.querySelector('#sDate').value || todayISO()).getDay()];
+    const items = (sub?.items || []).filter(i => i.salesState !== 'NO' && Number(i.qty?.[dow] || 0) > 0)
+      .map(i => ({ magazineCode: i.magazineCode, magazineName: i.magazineName, qty: i.qty?.[dow] || 0 }));
+    if (!items.length) { toast('Nothing to post for this date', 'error'); return; }
+    await window.api.despatches.save({
+      date: content.querySelector('#sDate').value,
+      customerType: content.querySelector('#sCustType').value,
+      partyCode: code,
+      items
+    });
+    despatches = await window.api.despatches.list();
+    renderRecent();
+    toast('Sales posting recorded', 'success');
+  };
+
+  renderPreview();
+  renderRecent();
+});
+
+/* ============================= Transaction: Counter Sales ============================= */
+
+registerView('txn-counter', async (content) => {
+  const magazines = await window.api.magazines.list();
+  let counterSales = await window.api.counterSales.list();
+  let cart = [];
+
+  function draw() {
+    content.innerHTML = `
+      <div class="panel">
+        <div class="panel-header"><div><h2>Counter Sales</h2><div class="sub">Direct walk-in / stall sales, not tied to a subscription.</div></div></div>
+        <div class="panel-body">
+          <div class="form-grid cols-3" style="margin-bottom:14px;">
+            <div class="field"><label>Date</label><input type="date" id="cDate" value="${todayISO()}" /></div>
+            <div class="field"><label>Magazine</label>
+              <select id="cMag">${magazines.map(m => `<option value="${m.code}" data-name="${escapeHtml(m.name)}">${escapeHtml(m.code)} - ${escapeHtml(m.name)}</option>`).join('')}</select>
+            </div>
+            <div class="field"><label>Qty</label><input type="number" id="cQty" value="1" min="1" /></div>
+            <div class="field"><label>Rate (₹)</label><input type="number" id="cRate" step="0.01" value="0" /></div>
+            <div class="field" style="justify-content:flex-end;"><button class="btn btn-primary" id="cAddBtn">+ Add Line</button></div>
+          </div>
+          ${renderTable([
+            { key: 'magazineName', label: 'Magazine' }, { key: 'qty', label: 'Qty' },
+            { label: 'Rate', render: r => fmtMoney(r.rate) }, { label: 'Amount', render: r => fmtMoney(r.amount) },
+            { label: '', render: r => `<button class="btn btn-sm btn-danger cRemoveBtn" data-idx="${cart.indexOf(r)}">✕</button>` }
+          ], cart, { emptyText: 'Add lines above.' })}
+          <div style="text-align:right;margin-top:10px;font-weight:700;">Total: ${fmtMoney(cart.reduce((s, i) => s + i.amount, 0))}</div>
+          <div style="text-align:right;margin-top:10px;"><button class="btn btn-primary" id="cPostBtn" ${cart.length ? '' : 'disabled'}>Post Sale</button></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h2>Recent Counter Sales</h2></div>
+        <div class="panel-body">${renderTable([
+          { label: 'Date', render: r => fmtDate(r.date) },
+          { label: 'Items', render: r => (r.items || []).length },
+          { label: 'Total', render: r => fmtMoney(r.totalAmount) }
+        ], [...counterSales].reverse().slice(0, 15), { emptyText: 'No counter sales yet.' })}</div>
+      </div>
+    `;
+    content.querySelector('#cAddBtn').onclick = () => {
+      const opt = content.querySelector('#cMag').selectedOptions[0];
+      const qty = Number(content.querySelector('#cQty').value || 0);
+      const rate = Number(content.querySelector('#cRate').value || 0);
+      if (!qty) { toast('Enter a quantity', 'error'); return; }
+      cart.push({ magazineCode: opt.value, magazineName: opt.dataset.name, qty, rate, amount: qty * rate });
+      draw();
+    };
+    content.querySelectorAll('.cRemoveBtn').forEach(b => b.onclick = () => { cart.splice(Number(b.dataset.idx), 1); draw(); });
+    const postBtn = content.querySelector('#cPostBtn');
+    if (postBtn) postBtn.onclick = async () => {
+      await window.api.counterSales.save({ date: content.querySelector('#cDate').value, items: cart });
+      cart = [];
+      counterSales = await window.api.counterSales.list();
+      draw();
+      toast('Counter sale posted', 'success');
+    };
+  }
+  draw();
+});
+
+/* ============================= Transaction: Unsold ============================= */
+
+registerView('txn-unsold', async (content) => {
+  const magazines = await window.api.magazines.list();
+  let unsold = await window.api.unsold.list();
+
+  content.innerHTML = `
+    <div class="panel">
+      <div class="panel-header"><div><h2>Unsold Returns</h2><div class="sub">Record copies returned unsold from stalls.</div></div></div>
+      <div class="panel-body">
+        <div class="form-grid cols-3">
+          <div class="field"><label>Date</label><input type="date" id="uDate" value="${todayISO()}" /></div>
+          <div class="field"><label>Magazine</label><select id="uMag">${magazines.map(m => `<option value="${m.code}" data-name="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join('')}</select></div>
+          <div class="field"><label>Qty Returned</label><input type="number" id="uQty" value="0" min="0" /></div>
+        </div>
+        <div style="margin-top:12px;"><button class="btn btn-primary" id="uSaveBtn">Record Return</button></div>
+      </div>
+    </div>
+    <div class="panel"><div class="panel-header"><h2>Recent Returns</h2></div>
+      <div class="panel-body" id="uList"></div>
+    </div>
+  `;
+
+  function renderList() {
+    content.querySelector('#uList').innerHTML = renderTable([
+      { label: 'Date', render: r => fmtDate(r.date) },
+      { key: 'magazineName', label: 'Magazine' },
+      { key: 'qty', label: 'Qty' }
+    ], [...unsold].reverse().slice(0, 15), { emptyText: 'No returns recorded yet.' });
+  }
+
+  content.querySelector('#uSaveBtn').onclick = async () => {
+    const opt = content.querySelector('#uMag').selectedOptions[0];
+    const qty = Number(content.querySelector('#uQty').value || 0);
+    if (!qty) { toast('Enter a quantity', 'error'); return; }
+    await window.api.unsold.save({ date: content.querySelector('#uDate').value, magazineCode: opt.value, magazineName: opt.dataset.name, qty });
+    unsold = await window.api.unsold.list();
+    renderList();
+    toast('Return recorded', 'success');
+  };
+
+  renderList();
+});
+
+/* ============================= Bill: Sales Bill ============================= */
+
+registerView('bill-sales', async (content) => {
+  const subscribers = await window.api.subscribers.list();
+  const magazines = await window.api.magazines.list();
+  const company = await window.api.company.get();
+  let bills = await window.api.salesBills.list();
+
+  function subFor(partyCode) { return subscribers.find(s => s.partyCode === partyCode); }
+
+  function billMessage(bill) {
+    const sub = subFor(bill.partyCode);
+    return [
+      `*${company.name || 'Sales Distribution'}*`,
+      `Hello ${sub?.partyName || bill.partyCode},`,
+      `Your subscription bill #${bill.billNo} for ${fmtDate(bill.startDate)} - ${fmtDate(bill.endDate)} is ${fmtMoney(bill.amount)}.`,
+      company.upiId ? `You can pay via UPI to: ${company.upiId}` : '',
+      company.footerNote || ''
+    ].filter(Boolean).join('\n');
+  }
+
+  // Build a per-magazine breakdown (S.No / Magazine Name / No. of Qty / Value) for the bill period
+  function billItemRows(sub, startDate, endDate) {
+    const start = new Date(startDate), end = new Date(endDate);
+    const totals = {};
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      const dow = DOW[d.getDay()];
+      (sub?.items || []).forEach(it => {
+        if (it.salesState === 'NO') return;
+        const qty = Number(it.qty?.[dow] || 0);
+        if (!qty) return;
+        const mag = magazines.find(m => m.code === it.magazineCode);
+        const rate = mag?.rates?.[dow] || 0;
+        if (!totals[it.magazineCode]) totals[it.magazineCode] = { name: it.magazineName, qty: 0, value: 0 };
+        totals[it.magazineCode].qty += qty;
+        totals[it.magazineCode].value += qty * rate;
+      });
+    }
+    return Object.values(totals);
+  }
+
+  async function billPrintHtml(bill) {
+    const sub = subFor(bill.partyCode);
+    let qrImg = '';
+    if (company.upiId) {
+      const uri = `upi://pay?pa=${encodeURIComponent(company.upiId)}&pn=${encodeURIComponent(company.upiName || company.name || '')}&am=${encodeURIComponent(bill.amount || 0)}&cu=INR`;
+      const res = await window.api.qr.generate(uri);
+      if (res.ok) qrImg = `<img src="${res.dataUrl}" alt="UPI QR" />`;
+    }
+
+    const rows = billItemRows(sub, bill.startDate, bill.endDate);
+    const rowsQty = rows.reduce((a, r) => a + r.qty, 0);
+    const depositLabel = (() => {
+      try { return new Date(bill.startDate).toLocaleString('en-IN', { month: 'long', year: 'numeric' }); }
+      catch (e) { return ''; }
+    })();
+
+    const itemRowsHtml = rows.length
+      ? rows.map((r, i) => `
+        <tr>
+          <td class="c">${i + 1}</td>
+          <td>${escapeHtml(r.name || '')}</td>
+          <td class="c">${r.qty}</td>
+          <td class="r">${fmtMoney(r.value)}</td>
+        </tr>`).join('')
+      : `<tr><td class="c">1</td><td>Subscription (${fmtDate(bill.startDate)} - ${fmtDate(bill.endDate)})</td><td class="c">&mdash;</td><td class="r">${fmtMoney(bill.amount)}</td></tr>`;
+
+    return `
+      <div class="bill-doc">
+        <style>
+          .bill-doc { font-family: 'Segoe UI', system-ui, Tahoma, Arial, sans-serif; max-width: 640px; margin: 0 auto; border-radius: 20px; overflow: hidden; box-shadow: 0 14px 34px rgba(30,41,90,.12); border: 1px solid #e3e8f0; background: #ffffff; color: #1b2333; }
+          .bill-doc .bd-head { position: relative; padding: 24px 28px 30px; color: #fff; background: linear-gradient(120deg,#1e3a8a 0%,#3b4fc9 55%,#7c3aed 100%); }
+          .bill-doc .bd-head-row { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+          .bill-doc .bd-logo-wrap { display:flex; align-items:center; gap:12px; }
+          .bill-doc .bd-logo-wrap img { width:46px; height:46px; border-radius:12px; object-fit:cover; background:#fff; }
+          .bill-doc .bd-company { font-size:20px; font-weight:800; letter-spacing:.2px; margin:0; }
+          .bill-doc .bd-addr { font-size:11.5px; opacity:.92; line-height:1.5; margin-top:4px; }
+          .bill-doc .bd-badge { display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:6px 14px; font-size:12px; font-weight:700; text-align:right; }
+          .bill-doc .bd-billno { font-size:15px; font-weight:800; }
+          .bill-doc .bd-date { font-size:11px; opacity:.85; margin-top:2px; }
+          .bill-doc .bd-perf { height:14px; background-image: radial-gradient(circle at 10px 0, transparent 8px, #fff 8.5px); background-size: 20px 16px; background-repeat: repeat-x; margin-top:-1px; }
+          .bill-doc .bd-body { padding: 22px 28px 26px; }
+          .bill-doc .bd-grid { display:flex; gap:16px; margin-bottom:20px; flex-wrap:wrap; }
+          .bill-doc .bd-card { flex:1; min-width:200px; background:#f6f8fc; border:1px solid #e7ebf4; border-radius:14px; padding:14px 16px; }
+          .bill-doc .bd-card h4 { margin:0 0 8px; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:#5b6cff; font-weight:800; }
+          .bill-doc .bd-card .name { font-size:14.5px; font-weight:700; margin-bottom:2px; }
+          .bill-doc .bd-card .muted { font-size:12px; color:#5b667a; line-height:1.5; }
+          .bill-doc .bd-chip-row { display:flex; flex-wrap:wrap; gap:8px; }
+          .bill-doc .bd-chip { background:#eef1fb; border:1px solid #dde3f7; border-radius:10px; padding:8px 10px; font-size:12px; }
+          .bill-doc .bd-chip b { display:block; font-size:12.5px; color:#1e3a8a; }
+          .bill-doc table.bd-items { width:100%; border-collapse:collapse; font-size:12.5px; border-radius:12px; overflow:hidden; }
+          .bill-doc table.bd-items thead th { background:#1e3a8a; color:#fff; text-align:left; padding:10px 12px; font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
+          .bill-doc table.bd-items tbody td { padding:9px 12px; border-bottom:1px solid #eef0f6; }
+          .bill-doc table.bd-items tbody tr:nth-child(even) { background:#f8f9fd; }
+          .bill-doc table.bd-items td.c, .bill-doc table.bd-items th.c { text-align:center; }
+          .bill-doc table.bd-items td.r, .bill-doc table.bd-items th.r { text-align:right; }
+          .bill-doc table.bd-items tfoot td { padding:11px 12px; font-weight:800; border-top:2px solid #1e3a8a; background:#eef1fb; }
+          .bill-doc .bd-foot { display:flex; justify-content:space-between; align-items:flex-end; margin-top:24px; gap:16px; flex-wrap:wrap; }
+          .bill-doc .bd-qr { text-align:center; }
+          .bill-doc .bd-qr img { width:110px; height:110px; border-radius:10px; border:1px solid #e7ebf4; padding:4px; background:#fff; }
+          .bill-doc .bd-qr div { font-size:10.5px; color:#5b667a; margin-top:6px; }
+          .bill-doc .bd-note { font-size:11.5px; color:#5b667a; font-style:italic; max-width:320px; }
+          .bill-doc .bd-sign { text-align:right; font-size:12.5px; }
+          .bill-doc .bd-sign .line { margin-top:34px; border-top:1px solid #cfd6e6; padding-top:6px; font-weight:700; }
+        </style>
+
+        <div class="bd-head">
+          <div class="bd-head-row">
+            <div class="bd-logo-wrap">
+              ${company.logo ? `<img src="${company.logo}" alt="logo" />` : ''}
+              <div>
+                <p class="bd-company">${escapeHtml(company.name || 'Sales Distribution')}</p>
+                <div class="bd-addr">
+                  ${escapeHtml(company.addr1 || '')}${company.addr2 ? ', ' + escapeHtml(company.addr2) : ''}<br/>
+                  ${company.mobile ? 'Mobile: ' + escapeHtml(company.mobile) : ''}${company.phone ? ' &middot; Phone: ' + escapeHtml(company.phone) : ''}
+                  ${company.gstin ? '<br/>GSTIN: ' + escapeHtml(company.gstin) : ''}
+                </div>
+              </div>
+            </div>
+            <div class="bd-badge">
+              <div class="bd-billno">Bill #${escapeHtml(String(bill.billNo))}</div>
+              <div class="bd-date">${fmtDate(todayISO())}</div>
+            </div>
+          </div>
+        </div>
+        <div class="bd-perf"></div>
+
+        <div class="bd-body">
+          <div class="bd-grid">
+            <div class="bd-card">
+              <h4>Bill To</h4>
+              <div class="name">${escapeHtml(sub?.partyName || bill.partyCode)}</div>
+              <div class="muted">${escapeHtml(sub?.address || '')}${sub?.phone ? '<br/>Phone: ' + escapeHtml(sub.phone) : ''}</div>
+            </div>
+            <div class="bd-card">
+              <h4>Bill Details</h4>
+              <div class="bd-chip-row">
+                <div class="bd-chip">Deposit<b>${escapeHtml(depositLabel)}</b></div>
+                <div class="bd-chip">Payment Mode<b>${escapeHtml(bill.paymentMode || '')}</b></div>
+                <div class="bd-chip">Period<b>${fmtDate(bill.startDate)} - ${fmtDate(bill.endDate)}</b></div>
+              </div>
+            </div>
+          </div>
+
+          <table class="bd-items">
+            <thead>
+              <tr>
+                <th class="c" style="width:40px;">S.No</th>
+                <th>Magazine Name</th>
+                <th class="c" style="width:90px;">No. of Qty</th>
+                <th class="r" style="width:110px;">Value</th>
+              </tr>
+            </thead>
+            <tbody>${itemRowsHtml}</tbody>
+            <tfoot>
+              <tr>
+                <td class="c">&nbsp;</td>
+                <td>Total</td>
+                <td class="c">${rows.length ? rowsQty : ''}</td>
+                <td class="r">${fmtMoney(bill.amount)}</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div class="bd-foot">
+            <div class="bd-note">${escapeHtml(company.footerNote || '')}</div>
+            ${qrImg ? `<div class="bd-qr">${qrImg}<div>Scan to pay via UPI</div></div>` : ''}
+            <div class="bd-sign">
+              <div>For <b>${escapeHtml(company.name || '')}</b></div>
+              <div class="line">Authorized Signatory</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function estimateAmount(sub, startDate, endDate) {
+    if (!sub) return 0;
+    const start = new Date(startDate), end = new Date(endDate);
+    let total = 0;
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      const dow = DOW[d.getDay()];
+      (sub.items || []).forEach(it => {
+        if (it.salesState === 'NO') return;
+        const qty = Number(it.qty?.[dow] || 0);
+        const mag = magazines.find(m => m.code === it.magazineCode);
+        const rate = mag?.rates?.[dow] || 0;
+        total += qty * rate;
+      });
+    }
+    return total;
+  }
+
+  function draw() {
+    content.innerHTML = `
+      <div class="panel">
+        <div class="panel-header"><div><h2>Sales Bill</h2><div class="sub">Generate a period bill for a subscriber based on their subscription and cover rates.</div></div></div>
+        <div class="panel-body">
+          <div class="form-grid cols-3">
+            <div class="field"><label>Customer Type</label><select id="bCustType"><option>SUBSCRIBER</option></select></div>
+            <div class="field"><label>Subscriber</label>
+              <select id="bParty">${subscribers.map(s => `<option value="${s.partyCode}">${escapeHtml(s.partyCode)} - ${escapeHtml(s.partyName)}</option>`).join('')}</select>
+            </div>
+            <div class="field"><label>Payment Mode</label><select id="bPayMode"><option>MONTHLY</option><option>QUARTERLY</option><option>HALF-YEARLY</option><option>YEARLY</option></select></div>
+            <div class="field"><label>Start Date</label><input type="date" id="bStart" value="${todayISO()}" /></div>
+            <div class="field"><label>End Date</label><input type="date" id="bEnd" value="${todayISO()}" /></div>
+            <div class="field"><label>Estimated Amount (₹)</label><input type="number" id="bAmount" step="0.01" value="0" /></div>
+          </div>
+          <div style="margin-top:12px;"><button class="btn btn-primary" id="bPrepareBtn">Prepare Bill</button></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Bills Prepared</h2>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" id="selectAllBillsBtn">☑ Select All</button>
+            <button class="btn btn-primary" id="sendSelectedBtn">📲 Send Selected via WhatsApp</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="report-table-area">
+            ${renderTable([
+              { label: 'WhatsApp', render: r => `<input type="checkbox" class="billSelect" data-bill="${r.billNo}" ${r.sendWhatsapp ? 'checked' : ''} />` },
+              { key: 'billNo', label: 'Bill No' },
+              { key: 'partyCode', label: 'Party' },
+              { label: 'Period', render: r => `${fmtDate(r.startDate)} - ${fmtDate(r.endDate)}` },
+              { label: 'Amount', render: r => fmtMoney(r.amount) },
+              { label: '', render: r => `
+                <button class="btn btn-sm sendOneBtn" data-bill="${r.billNo}">📲 Send</button>
+                <button class="btn btn-sm printBillBtn" data-bill="${r.billNo}">🖨 Print</button>
+                <button class="btn btn-sm pdfBillBtn" data-bill="${r.billNo}">⬇ PDF</button>
+              ` }
+            ], [...bills].reverse().slice(0, 15), { emptyText: 'No bills prepared yet.' })}
+          </div>
+        </div>
+      </div>
+    `;
+
+    function recompute() {
+      const sub = subscribers.find(s => s.partyCode === content.querySelector('#bParty').value);
+      const amt = estimateAmount(sub, content.querySelector('#bStart').value, content.querySelector('#bEnd').value);
+      content.querySelector('#bAmount').value = amt.toFixed(2);
+    }
+    content.querySelector('#bParty').onchange = recompute;
+    content.querySelector('#bStart').onchange = recompute;
+    content.querySelector('#bEnd').onchange = recompute;
+    recompute();
+
+    content.querySelector('#bPrepareBtn').onclick = async () => {
+      const record = {
+        customerType: content.querySelector('#bCustType').value,
+        partyCode: content.querySelector('#bParty').value,
+        paymentMode: content.querySelector('#bPayMode').value,
+        startDate: content.querySelector('#bStart').value,
+        endDate: content.querySelector('#bEnd').value,
+        amount: Number(content.querySelector('#bAmount').value || 0),
+        sendWhatsapp: false
+      };
+      await window.api.salesBills.save(record);
+      bills = await window.api.salesBills.list();
+      draw();
+      toast('Bill prepared', 'success');
+    };
+
+    // ---- Per-bill checkbox: select / deselect WhatsApp sending for that bill ----
+    content.querySelectorAll('.billSelect').forEach(cb => cb.onchange = async () => {
+      const bill = bills.find(b => String(b.billNo) === cb.dataset.bill);
+      if (!bill) return;
+      bill.sendWhatsapp = cb.checked;
+      await window.api.salesBills.save(bill);
+    });
+    const selectAllBtn = content.querySelector('#selectAllBillsBtn');
+    if (selectAllBtn) selectAllBtn.onclick = () => {
+      const boxes = [...content.querySelectorAll('.billSelect')];
+      const allChecked = boxes.every(cb => cb.checked);
+      boxes.forEach(cb => { cb.checked = !allChecked; cb.dispatchEvent(new Event('change')); });
+    };
+
+    // ---- Send bill to the concerned subscriber via WhatsApp ----
+    async function sendBillWhatsapp(bill) {
+      const sub = subFor(bill.partyCode);
+      await sendWhatsapp(sub?.phone, billMessage(bill), `Bill #${bill.billNo} sent to ${sub?.partyName || bill.partyCode}`);
+    }
+    content.querySelectorAll('.sendOneBtn').forEach(b => b.onclick = () => sendBillWhatsapp(bills.find(x => String(x.billNo) === b.dataset.bill)));
+
+    const sendSelectedBtn = content.querySelector('#sendSelectedBtn');
+    if (sendSelectedBtn) sendSelectedBtn.onclick = async () => {
+      const selected = bills.filter(b => b.sendWhatsapp);
+      if (!selected.length) { toast('Tick the WhatsApp checkbox on the bills to send first', 'error'); return; }
+      if (!confirm(`Send ${selected.length} bill(s) to their subscribers via WhatsApp?`)) return;
+      for (const bill of selected) {
+        await sendBillWhatsapp(bill);
+        await delay(600);
+      }
+    };
+
+    // ---- Print / Export bill (with company header + UPI QR) ----
+    content.querySelectorAll('.printBillBtn').forEach(b => b.onclick = async () => {
+      const bill = bills.find(x => String(x.billNo) === b.dataset.bill);
+      const html = await billPrintHtml(bill);
+      window.api.print.show({ html, title: `Sales Bill #${bill.billNo}` });
+    });
+    content.querySelectorAll('.pdfBillBtn').forEach(b => b.onclick = async () => {
+      const bill = bills.find(x => String(x.billNo) === b.dataset.bill);
+      const html = await billPrintHtml(bill);
+      const res = await window.api.print.exportPdf({ html, title: `Sales Bill #${bill.billNo}`, filename: `Bill_${bill.billNo}` });
+      if (res.ok) toast('Bill exported to ' + res.filePath, 'success');
+      else if (res.message) toast(res.message, 'error');
+    });
+  }
+
+  draw();
+});
+
+/* ============================= Bill: Bill Collection ============================= */
+
+registerView('bill-collection', async (content) => {
+  let bills = await window.api.reports.outstanding();
+  let collections = await window.api.billCollections.list();
+  const subscribers = await window.api.subscribers.list();
+  const company = await window.api.company.get();
+
+  function subFor(partyCode) { return subscribers.find(s => s.partyCode === partyCode); }
+
+  function draw() {
+    content.innerHTML = `
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Bill Collection</h2>
+          <button class="btn btn-primary" id="notifyAllBtn">🔔 Notify All Outstanding via WhatsApp</button>
+        </div>
+        <div class="panel-body">
+          ${renderTable([
+            { key: 'billNo', label: 'Bill No' },
+            { key: 'partyCode', label: 'Party' },
+            { label: 'Bill Amount', render: r => fmtMoney(r.amount) },
+            { label: 'Collected', render: r => fmtMoney(r.collected) },
+            { label: 'Balance', render: r => fmtMoney(r.balance) },
+            { label: '', render: r => r.balance > 0 ? `<button class="btn btn-sm btn-primary collectBtn" data-bill="${r.billNo}" data-balance="${r.balance}">Collect</button>` : '<span class="badge yes">Settled</span>' }
+          ], bills, { emptyText: 'No bills to collect. Prepare a Sales Bill first.' })}
+        </div>
+      </div>
+    `;
+    content.querySelectorAll('.collectBtn').forEach(b => b.onclick = () => openCollect(b.dataset.bill, Number(b.dataset.balance)));
+
+    const notifyAllBtn = content.querySelector('#notifyAllBtn');
+    if (notifyAllBtn) notifyAllBtn.onclick = async () => {
+      const due = bills.filter(b => b.balance > 0);
+      if (!due.length) { toast('No outstanding subscribers to notify', 'success'); return; }
+      if (!confirm(`Send an outstanding-balance reminder via WhatsApp to ${due.length} subscriber(s)?`)) return;
+      let sent = 0;
+      for (const b of due) {
+        const sub = subFor(b.partyCode);
+        if (!sub?.phone) continue;
+        const msg = [
+          `*${company.name || 'Sales Distribution'}*`,
+          `Hello ${sub.partyName || b.partyCode},`,
+          `Your bill #${b.billNo} has an outstanding balance of ${fmtMoney(b.balance)}.`,
+          company.upiId ? `Pay via UPI: ${company.upiId}` : '',
+          'Kindly clear the dues at the earliest. Thank you.'
+        ].filter(Boolean).join('\n');
+        const ok = await sendWhatsapp(sub.phone, msg, '');
+        if (ok) sent++;
+        await delay(600);
+      }
+      toast(`Outstanding reminders sent to ${sent} of ${due.length} subscriber(s)`, 'success');
+    };
+  }
+
+  function openCollect(billNo, balance) {
+    openModal(`Collect Payment - Bill #${billNo}`, `
+      <div class="form-grid">
+        <div class="field"><label>Date</label><input type="date" id="colDate" value="${todayISO()}" /></div>
+        <div class="field"><label>Amount (₹)</label><input type="number" id="colAmount" step="0.01" value="${balance}" /></div>
+        <div class="field"><label>Mode</label><select id="colMode"><option>CASH</option><option>UPI</option><option>CHEQUE</option><option>BANK TRANSFER</option></select></div>
+      </div>
+    `, {
+      actionsHtml: `<button class="btn" id="cancelBtn">Cancel</button><button class="btn btn-primary" id="saveBtn">Save</button>`,
+      onMount: (box) => {
+        box.querySelector('#cancelBtn').onclick = closeModal;
+        box.querySelector('#saveBtn').onclick = async () => {
+          await window.api.billCollections.save({
+            billNo,
+            date: box.querySelector('#colDate').value,
+            amount: Number(box.querySelector('#colAmount').value || 0),
+            mode: box.querySelector('#colMode').value
+          });
+          closeModal();
+          bills = await window.api.reports.outstanding();
+          collections = await window.api.billCollections.list();
+          draw();
+          toast('Collection recorded', 'success');
+        };
+      }
+    });
+  }
+
+  draw();
+});
+
+/* ============================= Reports ============================= */
+
+function reportPanel(content, title, toolbarHtml, tableHtml, idPrefix = '') {
+  content.innerHTML = `
+    <div class="panel">
+      <div class="panel-header"><h2>${escapeHtml(title)}</h2></div>
+      <div class="panel-body">
+        ${toolbarHtml}
+        <div class="report-table-area">${tableHtml}</div>
+      </div>
+    </div>
+  `;
+  wireExportControls(content, title, () => content.querySelector('.report-table-area').innerHTML, idPrefix);
+}
+
+registerView('rpt-magazine', async (content) => {
+  const rows = await window.api.reports.magazineList();
+  const table = renderTable([
+    { key: 'code', label: 'Code' }, { key: 'name', label: 'Name' }, { key: 'type', label: 'Type' }, { key: 'commission', label: 'Commission %' }
+  ], rows, { emptyText: 'No magazines.' });
+  reportPanel(content, 'Magazine List', `<div class="toolbar report-toolbar"><div class="spacer"></div>${exportControlsHtml()}</div>`, table);
+});
+
+registerView('rpt-subscriber', async (content) => {
+  const allRows = await window.api.reports.subscriberList();
+
+  function expand(rows) {
+    const expanded = [];
+    rows.forEach(s => (s.items || []).forEach(it => expanded.push({ partyCode: s.partyCode, partyName: s.partyName, areaName: s.areaName, magazineName: it.magazineName, qty: DOW.reduce((sum, d) => sum + Number(it.qty?.[d] || 0), 0), entryDate: s.entryDate })));
+    return expanded;
+  }
+
+  function draw(from = '', to = '') {
+    let rows = allRows;
+    if (from) rows = rows.filter(r => (r.entryDate || '') >= from);
+    if (to) rows = rows.filter(r => (r.entryDate || '') <= to);
+    const table = renderTable([
+      { key: 'partyCode', label: 'Party Code' }, { key: 'partyName', label: 'Party Name' }, { key: 'areaName', label: 'Area' }, { key: 'magazineName', label: 'Magazine' }, { key: 'qty', label: 'Copies / Week' }
+    ], expand(rows), { emptyText: 'No subscriptions.' });
+    reportPanel(content, 'Subscriberwise Magazine List', dateFilterToolbarHtml({ from, to }), table);
+    content.querySelector('#rptFilterBtn').onclick = () => draw(content.querySelector('#rptFrom').value, content.querySelector('#rptTo').value);
+  }
+  draw();
+});
+
+registerView('rpt-areawise', async (content) => {
+  const allGroups = await window.api.reports.areawiseSubscribers();
+
+  function draw(from = '', to = '') {
+    const groups = allGroups.map(g => ({
+      area: g.area,
+      subscribers: g.subscribers.filter(s => (!from || (s.entryDate || '') >= from) && (!to || (s.entryDate || '') <= to))
+    }));
+    const table = groups.map(g => `
+      <h3 style="margin:16px 0 8px;font-size:14px;">${escapeHtml(g.area.code)} - ${escapeHtml(g.area.name)} <span style="color:var(--ink-600);font-weight:400;">(${g.subscribers.length} subscribers)</span></h3>
+      ${renderTable([
+        { key: 'partyCode', label: 'Party Code' }, { key: 'partyName', label: 'Party Name' }, { key: 'subAreaName', label: 'Sub-Area' }, { key: 'phone', label: 'Phone' }
+      ], g.subscribers, { emptyText: 'No subscribers in this area.' })}
+    `).join('');
+    reportPanel(content, 'Areawise Subscriber List', dateFilterToolbarHtml({ from, to }), table);
+    content.querySelector('#rptFilterBtn').onclick = () => draw(content.querySelector('#rptFrom').value, content.querySelector('#rptTo').value);
+  }
+  draw();
+});
+
+registerView('rpt-purchase', async (content) => {
+  async function draw(from = '', to = '') {
+    const rows = await window.api.reports.purchaseRegister({ from, to });
+    const table = renderTable([
+      { label: 'Date', render: r => fmtDate(r.date) }, { key: 'supplierCode', label: 'Supplier' },
+      { label: 'Items', render: r => (r.items || []).length }, { label: 'Total', render: r => fmtMoney(r.totalAmount) }
+    ], [...rows].reverse(), { emptyText: 'No purchases recorded.' });
+    reportPanel(content, 'Supplier Wise Purchase Details', dateFilterToolbarHtml({ from, to }), table);
+    content.querySelector('#rptFilterBtn').onclick = () => draw(content.querySelector('#rptFrom').value, content.querySelector('#rptTo').value);
+  }
+  draw();
+});
+
+registerView('rpt-sales', async (content) => {
+  async function draw(from = '', to = '') {
+    const rows = await window.api.reports.salesRegister({ from, to });
+    const table = renderTable([
+      { label: 'Date', render: r => fmtDate(r.date) }, { label: 'Items', render: r => (r.items || []).length }, { label: 'Total', render: r => fmtMoney(r.totalAmount) }
+    ], [...rows].reverse(), { emptyText: 'No counter sales recorded.' });
+    reportPanel(content, 'Sales Register (Counter Sales)', dateFilterToolbarHtml({ from, to }), table);
+    content.querySelector('#rptFilterBtn').onclick = () => draw(content.querySelector('#rptFrom').value, content.querySelector('#rptTo').value);
+  }
+  draw();
+});
+
+registerView('rpt-outstanding', async (content) => {
+  const allRows = await window.api.reports.outstanding();
+
+  function draw(from = '', to = '') {
+    let rows = allRows;
+    if (from) rows = rows.filter(r => (r.startDate || '') >= from);
+    if (to) rows = rows.filter(r => (r.endDate || r.startDate || '') <= to);
+    const table = renderTable([
+      { key: 'billNo', label: 'Bill No' }, { key: 'partyCode', label: 'Party' },
+      { label: 'Billed', render: r => fmtMoney(r.amount) }, { label: 'Collected', render: r => fmtMoney(r.collected) },
+      { label: 'Balance', render: r => fmtMoney(r.balance) }
+    ], rows, { emptyText: 'No bills yet.' });
+    reportPanel(content, 'Subscriber Payment Details', dateFilterToolbarHtml({ from, to }), table);
+    content.querySelector('#rptFilterBtn').onclick = () => draw(content.querySelector('#rptFrom').value, content.querySelector('#rptTo').value);
+  }
+  draw();
+});
+
+registerView('rpt-pl', async (content) => {
+  content.innerHTML = `
+    <div class="panel">
+      <div class="panel-header"><h2>Profit / Loss Statement</h2></div>
+      <div class="panel-body">
+        <div class="toolbar report-toolbar">
+          <label>From</label><input type="date" id="plFrom" />
+          <label>To</label><input type="date" id="plTo" value="${todayISO()}" />
+          <button class="btn btn-primary" id="plGoBtn">Calculate</button>
+          <div class="spacer"></div>
+          ${exportControlsHtml()}
+        </div>
+        <div id="plResult" class="report-table-area"></div>
+      </div>
+    </div>
+  `;
+  async function calc() {
+    const data = await window.api.reports.profitLoss({ from: content.querySelector('#plFrom').value, to: content.querySelector('#plTo').value });
+    content.querySelector('#plResult').innerHTML = `
+      <div class="card-grid">
+        <div class="stat-card bad"><div class="label">Total Purchases</div><div class="value">${fmtMoney(data.totalPurchase)}</div></div>
+        <div class="stat-card good"><div class="label">Counter Sales</div><div class="value">${fmtMoney(data.totalCounterSales)}</div></div>
+        <div class="stat-card good"><div class="label">Billed (Subscribers)</div><div class="value">${fmtMoney(data.totalBilled)}</div></div>
+        <div class="stat-card ${data.profitLoss >= 0 ? 'good' : 'bad'}"><div class="label">Net ${data.profitLoss >= 0 ? 'Profit' : 'Loss'}</div><div class="value">${fmtMoney(Math.abs(data.profitLoss))}</div></div>
+      </div>
+    `;
+  }
+  content.querySelector('#plGoBtn').onclick = calc;
+  wireExportControls(content, 'Profit / Loss Statement', () => content.querySelector('#plResult').innerHTML);
+  calc();
+});
+
+/* ============================= Utilities ============================= */
+
+registerView('util-search', async (content) => {
+  content.innerHTML = `
+    <div class="panel">
+      <div class="panel-header"><h2>Search</h2></div>
+      <div class="panel-body">
+        <input id="searchBox" type="text" placeholder="Type a name or code…" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;margin-bottom:16px;" />
+        <div id="searchResults" style="color:var(--ink-600);font-size:13px;">Start typing to search suppliers, magazines and subscribers.</div>
+      </div>
+    </div>
+  `;
+  const box = content.querySelector('#searchBox');
+  box.oninput = async () => {
+    const term = box.value.trim();
+    if (term.length < 2) { content.querySelector('#searchResults').innerHTML = 'Type at least 2 characters.'; return; }
+    const r = await window.api.utils.search(term);
+    content.querySelector('#searchResults').innerHTML = `
+      <h3 style="font-size:13px;">Suppliers</h3>${renderTable([{ key: 'code', label: 'Code' }, { key: 'name', label: 'Name' }], r.suppliers, { emptyText: 'No matches.' })}
+      <h3 style="font-size:13px;margin-top:14px;">Magazines</h3>${renderTable([{ key: 'code', label: 'Code' }, { key: 'name', label: 'Name' }], r.magazines, { emptyText: 'No matches.' })}
+      <h3 style="font-size:13px;margin-top:14px;">Subscribers</h3>${renderTable([{ key: 'partyCode', label: 'Code' }, { key: 'partyName', label: 'Name' }], r.subscribers, { emptyText: 'No matches.' })}
+    `;
+  };
+  box.focus();
+});
+
+registerView('util-backup', async (content) => {
+  const info = await window.api.app.info();
+  content.innerHTML = `
+    <div class="panel">
+      <div class="panel-header"><h2>Backup / Restore</h2></div>
+      <div class="panel-body">
+        <p style="font-size:13px;color:var(--ink-600);">Your data is stored locally at:</p>
+        <code style="display:block;background:var(--paper);padding:10px;border-radius:6px;font-size:12px;margin-bottom:16px;word-break:break-all;">${escapeHtml(info.dbFile || '')}</code>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-primary" id="backupBtn">⬇ Backup to File</button>
+          <button class="btn btn-danger" id="restoreBtn">⬆ Restore from File</button>
+        </div>
+      </div>
+    </div>
+  `;
+  content.querySelector('#backupBtn').onclick = async () => {
+    const res = await window.api.utils.backup();
+    if (res.ok) toast('Backup saved to ' + res.filePath, 'success');
+  };
+  content.querySelector('#restoreBtn').onclick = async () => {
+    if (!confirm('This will overwrite all current data with the backup file. Continue?')) return;
+    const res = await window.api.utils.restore();
+    if (res.ok) { toast('Data restored. Please reopen the relevant screens.', 'success'); navigate('dashboard'); }
+  };
+});
+
+/* ============================= Global search bar (top bar) ============================= */
+
+document.getElementById('globalSearch').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') navigate('util-search');
+});
+
+/* ============================= Login Module ============================= */
+
+let currentUser = null;
+
+function showLoginScreen(errorMsg = '') {
+  document.getElementById('app').classList.add('hidden');
+  const root = document.getElementById('loginRoot');
+  root.classList.remove('hidden');
+  root.innerHTML = `
+    <div class="login-wrap">
+      <div class="login-card">
+        <div class="login-brand">
+          <div class="brand-mark">P</div>
+          <div>
+            <div class="login-title">Sales Distribution System</div>
+            <div class="login-sub">Sign in to continue &middot; Offline Desktop App</div>
+          </div>
+        </div>
+        <div class="field"><label>Username</label><input id="loginUser" type="text" autocomplete="username" /></div>
+        <div class="field"><label>Password</label><input id="loginPass" type="password" autocomplete="current-password" /></div>
+        <div class="login-error" id="loginError">${escapeHtml(errorMsg)}</div>
+        <button class="btn btn-primary" id="loginBtn" style="width:100%;margin-top:6px;">Sign In</button>
+        <div class="login-hint">Default login: <b>admin</b> / <b>admin123</b> &middot; change this under Utilities &rarr; Login Accounts.</div>
+      </div>
+    </div>
+  `;
+
+  const doLogin = async () => {
+    const username = root.querySelector('#loginUser').value.trim();
+    const password = root.querySelector('#loginPass').value;
+    if (!username || !password) { root.querySelector('#loginError').textContent = 'Enter username and password.'; return; }
+    const res = await window.api.auth.login({ username, password });
+    if (res.ok) {
+      currentUser = res.user;
+      sessionStorage.setItem('sdsUser', JSON.stringify(res.user));
+      root.classList.add('hidden');
+      root.innerHTML = '';
+      document.getElementById('app').classList.remove('hidden');
+      startApp();
+    } else {
+      root.querySelector('#loginError').textContent = res.message || 'Login failed.';
+    }
+  };
+
+  root.querySelector('#loginBtn').onclick = doLogin;
+  root.querySelector('#loginUser').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+  root.querySelector('#loginPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+  root.querySelector('#loginUser').focus();
+}
+
+function logout() {
+  sessionStorage.removeItem('sdsUser');
+  currentUser = null;
+  showLoginScreen();
+}
+
+function renderUserInfo() {
+  const box = document.getElementById('userInfo');
+  if (!box || !currentUser) return;
+  box.innerHTML = `
+    <div class="user-chip">
+      <span>👤 ${escapeHtml(currentUser.fullName || currentUser.username)}</span>
+      <button id="logoutBtn" class="btn btn-sm">Logout</button>
+    </div>
+  `;
+  box.querySelector('#logoutBtn').onclick = logout;
+}
+
+/* ============================= Boot ============================= */
+
+async function startApp() {
+  tickClock();
+  renderUserInfo();
+  const dbInfoEl = document.getElementById('dbInfo');
+  if (dbInfoEl) dbInfoEl.innerHTML = '<span class="crm-badge">✨ Priya\'s Smart CRM</span>';
+  navigate('dashboard');
+}
+
+(async function boot() {
+  const saved = sessionStorage.getItem('sdsUser');
+  if (saved) {
+    try {
+      currentUser = JSON.parse(saved);
+      document.getElementById('app').classList.remove('hidden');
+      startApp();
+      return;
+    } catch (e) { /* fall through to login */ }
+  }
+  showLoginScreen();
+})();
+
+</script>
+</body>
+</html>
